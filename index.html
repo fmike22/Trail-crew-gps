@@ -214,6 +214,7 @@ function assistGenerateEvery2km(){
   newKm.push(km);
  }
  if(!newKm.length){notice('Tous les repères de 2 km sont déjà présents dans le roadbook.');return;}
+ if((assistData.points||[]).length+newKm.length>250){notice('Le roadbook accepte 250 points maximum. Retire quelques points ou utilise un parcours plus court.',true);return;}
  if(!confirm('Ajouter '+newKm.length+' repères au roadbook du km 2 au km '+(count*2)+' ?\n\nCe sont des repères sur le sentier : aucun accès VTT ou voiture ne sera validé automatiquement. Les points existants seront conservés.'))return;
  for(const km of newKm){
   assistData.points.push({
