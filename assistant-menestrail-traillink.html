@@ -5,21 +5,37 @@
 #streetmap{height:420px;width:100%;border-radius:13px;border:1px solid #456476;background:#112938;touch-action:pan-x pan-y}.map-note{font-size:12px;color:#bcd2dc}.map-choices{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.map-choices button{flex:1;min-width:105px}.map-small{font-size:12px;color:#bcd2dc;padding:7px 0}.access-status{padding:10px;background:#19384c;border:1px solid #375d70;border-radius:10px;margin:10px 0}.point-access{font-size:12px;color:#80dabc;font-weight:750}.leaflet-container{background:#e8ece8!important}.leaflet-popup-content{color:#10232a}.leaflet-popup-content a{color:#00739b}
 .road-flag{font-size:12px;color:#ffd286;padding:4px 0}.road-flag.ok{color:#4fe1ba}.road-input{margin:6px 0 9px}.road-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.road-time{font-size:21px;font-weight:800;color:#4fe1ba}.road-small{font-size:12px;color:#b5cbd4}.road-check{display:flex;align-items:center;gap:8px;padding:8px 0}.road-check input{width:19px;height:19px;min-height:auto}.road-check label{margin:0;font-size:13px}.road-stamp{border-radius:8px;padding:6px 9px;background:#263e4b;font-size:12px} @media print{.nav,.hero,#panel-home,#panel-points,#panel-map,#panel-team,#roadPrint,#roadExport{display:none!important}#panel-roadbook{display:block!important}.app{padding:0}body{background:white;color:black}.card,.point{background:white!important;color:black;border:1px solid #aaa;box-shadow:none;break-inside:avoid}.help,.road-small{color:#555!important}button,input,select{display:none!important}#roadbookList .point{margin-bottom:12px}.road-time{color:black}}
 </style><style>
-/* Couplage TrailLink réversible : l'assistant original est conservé. */
-.tl-toolbar{position:sticky;top:0;z-index:25;background:#0e2837;color:#e3fcf4;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:8px 10px;border-bottom:1px solid #406a69}
-.tl-toolbar button,.tl-toolbar a{min-height:40px!important;padding:7px 11px!important;border-radius:10px!important;font-size:13px!important;display:inline-flex!important;align-items:center;justify-content:center;text-decoration:none}
+/* Vue double GPS TrailLink + assistant Menestrail. Conserve toutes les fonctions du fichier d'origine. */
+.tl-toolbar{position:sticky;top:0;z-index:31;background:#0e2837;color:#e3fcf4;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px;padding:7px 10px;border-bottom:1px solid #406a69}
+.tl-toolbar button,.tl-toolbar a{min-height:38px!important;padding:7px 9px!important;border-radius:10px!important;font-size:12px!important;display:inline-flex!important;align-items:center;justify-content:center;text-decoration:none}
 .tl-toolbar a{background:#1a5661;color:white;border:1px solid #7bb8af}
-.tl-side{display:none;position:fixed;top:0;right:0;bottom:0;width:46vw;z-index:22;background:#f3f5f2;color:#123238;border-left:3px solid #429b87;box-shadow:-7px 0 25px #0005}
-.tl-side-header{margin-top:57px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;background:#dcece7}
-.tl-side-header a{color:#07567a}
-.tl-frame{border:0;width:100%;height:calc(100% - 115px);background:#fff}
+.tl-side{display:none;background:#eef5f1;color:#123238;border:2px solid #429b87;border-radius:12px;overflow:hidden}
+.tl-side-header{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;background:#dcece7}
+.tl-side-header strong{font-size:14px}
+.tl-side-header a{color:#07567a;font-size:12px;font-weight:700}
+.tl-side-header small{display:block;width:100%;font-size:11px;color:#52615b}
+.tl-frame{border:0;width:100%;height:calc(100% - 85px);background:#fff;display:block}
 body.tl-open .tl-side{display:block}
-@media(min-width:950px){body.tl-open>.app{margin-left:0;margin-right:0;max-width:54vw;width:54vw}}
-@media(max-width:949px){.tl-side{width:100vw;z-index:35}.tl-side-header{margin-top:0}.tl-frame{height:calc(100% - 75px)}.tl-toolbar{position:sticky}.tl-side .tl-close{display:inline-flex!important}}
+@media(min-width:950px){
+ body.tl-open>.app{max-width:54vw;width:54vw;margin:0;padding:0 12px 110px}
+ body.tl-open>.app .hero{margin:0 -12px}
+ body.tl-open .tl-side{position:fixed;right:8px;top:65px;bottom:8px;width:calc(46vw - 20px);z-index:18}
+ body.tl-open .tl-side .tl-frame{height:calc(100% - 85px)}
+ body.tl-open .nav{left:0;right:auto;transform:none;width:54vw}
+}
+@media(max-width:949px){
+ .tl-toolbar{position:sticky;top:0}
+ .tl-toolbar strong{width:100%;text-align:center}
+ body.tl-open .tl-side{position:sticky;top:90px;z-index:14;margin:4px 8px 6px;height:38vh;min-height:240px;max-height:420px}
+ body.tl-open .tl-side .tl-frame{height:calc(100% - 94px)}
+ body.tl-open>.app{max-width:100%;margin:auto}
+ .tl-side-header{padding:5px 8px}
+ .tl-side-header small{font-size:10px}
+}
 @media print{.tl-toolbar,.tl-side{display:none!important}}
-</style></head><body><div class="tl-toolbar" role="navigation" aria-label="Assistant Ménestrail et TrailLink"><strong>🏃 Ménestrail + TrailLink</strong><button type="button" onclick="toggleTrailLink(true)">🗺 Voir TrailLink à côté</button><button type="button" onclick="toggleTrailLink(false)">📋 Assistant Ménestrail</button><a href="https://script.google.com/macros/s/AKfycbwe7J_WuXC3GtKRZHBnR70wLKlrXrCbLvQ7SWIBsmWJh0VQ-ffJ47AkQdTEx3jafOSWhg/exec" target="_blank" rel="noopener noreferrer">↗ Ouvrir TrailLink directement</a></div>
+</style></head><body><div class="tl-toolbar" role="navigation" aria-label="Assistant Ménestrail et TrailLink"><strong>🏃 Ménestrail + GPS TrailLink</strong><button type="button" onclick="toggleTrailLink(true)">🗺 Carte + assistance</button><button type="button" onclick="toggleTrailLink(false)">📋 Assistance seule</button><a href="https://script.google.com/macros/s/AKfycbwe7J_WuXC3GtKRZHBnR70wLKlrXrCbLvQ7SWIBsmWJh0VQ-ffJ47AkQdTEx3jafOSWhg/exec" target="_blank" rel="noopener noreferrer">↗ Ouvrir TrailLink directement</a></div>
 <aside id="tlSide" class="tl-side" aria-label="Fenêtre TrailLink">
- <div class="tl-side-header"><strong>🗺 TrailLink</strong><button type="button" class="tl-close" onclick="toggleTrailLink(false)">✕ Retour à l'assistant</button><a href="https://script.google.com/macros/s/AKfycbwe7J_WuXC3GtKRZHBnR70wLKlrXrCbLvQ7SWIBsmWJh0VQ-ffJ47AkQdTEx3jafOSWhg/exec" target="_blank" rel="noopener noreferrer">↗ Plein écran</a><small>Si la fenêtre reste vide, utilise Plein écran : Google peut interdire l'intégration.</small></div>
+ <div class="tl-side-header"><strong>🗺 Suivi GPS TrailLink</strong><button type="button" class="tl-close" onclick="toggleTrailLink(false)">✕ Masquer carte</button><a href="https://script.google.com/macros/s/AKfycbwe7J_WuXC3GtKRZHBnR70wLKlrXrCbLvQ7SWIBsmWJh0VQ-ffJ47AkQdTEx3jafOSWhg/exec" target="_blank" rel="noopener noreferrer">↗ Plein écran</a><small>Si la fenêtre reste vide, utilise Plein écran : Google peut interdire l'intégration.</small></div>
  <iframe id="tlFrame" class="tl-frame" title="TrailLink - connexion Google Apps Script" loading="lazy" referrerpolicy="no-referrer" allow="geolocation"></iframe>
 </aside>
 <script>
@@ -31,6 +47,7 @@ function toggleTrailLink(open){
  if(open&&!frame.src){frame.src=TRAIL_LINK_URL;}
  if(!open&&window.innerWidth<950){window.scrollTo({top:0,behavior:'smooth'});}
 }
+toggleTrailLink(true);
 </script><div class="app"><header class="hero"><div class="eyebrow">ASSISTANCE COURSE · SAM. 5 DÉC. 2026</div><h1>🏃 Grand Ménestrail <span style="color:var(--green)">2026</span></h1><div class="subtitle">Moncontour · 56 km annoncés · assistance VTT / voiture</div><div class="bar"><span class="tag">📍 Jalons tous les 2 km</span><span class="tag">📡 Suivi web manuel</span><span class="tag" id="totalRunners">1 coureur</span></div></header>
 <section class="panel active" id="panel-home">
 <div class="card"><div class="row space"><h2 style="margin:0">Coureur à suivre</h2><button class="slim" id="homeAdd">＋ Ajouter</button></div><select id="activeRunner" class="selectRunner" aria-label="Choisir coureur"></select><div class="grid2" style="margin-top:10px"><div class="metric"><small>Dernier passage saisi</small><strong id="homeLast">Km 0</strong><span class="mini muted" id="homeLastTime">Départ</span></div><div class="metric"><small>Arrivée estimée</small><strong id="homeEta">13:20</strong><span class="mini muted" id="homeDelay">Objectif 7 h</span></div></div></div>
