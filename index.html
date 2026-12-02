@@ -208,7 +208,7 @@ async function activateTest(){
 function choose(phone){$('android').classList.toggle('sel',phone==='android');$('iphone').classList.toggle('sel',phone==='iphone');$('androidGuide').classList.toggle('hidden',phone!=='android');$('iphoneGuide').classList.toggle('hidden',phone!=='iphone')}
 async function invite(){try{let d=await call('get_invite',{invitation_token:inviteToken});$('runnerTitle').textContent=d.runner.display_name+(d.runner.bib?' · dossard '+d.runner.bib:'');$('eventInfo').textContent=d.event.title+' · '+d.event.place+' · '+new Date(d.event.starts_at).toLocaleString('fr-FR');$('peerToggle').checked=d.share_with_runners===true;if(d.status==='accepted'){$('inviteState').textContent='✓ Accord déjà enregistré. Si ton GPS fonctionne, ne change rien : une nouvelle configuration désactiverait les anciens identifiants.';$('acceptBtn').textContent='Régénérer ma configuration GPS (si nécessaire)';}else{$('inviteState').textContent='Étape 1 : donne ton accord uniquement si tu souhaites partager ta position pendant cette course.';}}catch(e){notice(e.message,true);$('invitation').classList.add('hidden')}}
 async function acceptInvite(){if(!$('consent').checked){notice('Coche la case pour donner ton accord.');return}if(!confirm('Confirmer ton accord GPS pour cette course ? Si tu as déjà configuré OwnTracks, de nouveaux identifiants remplaceront les anciens.'))return;try{let d=await call('accept_invite',{invitation_token:inviteToken,consent:true,share_with_runners:$('peerConsent').checked});config=d.owntracks;$('peerToggle').checked=$('peerConsent').checked;$('url').textContent=config.url;$('username').textContent=String(config.username).slice(0,8)+'… (identifiant masqué)';$('secret').textContent='•••••••• (mot de passe masqué)';$('deviceData').classList.remove('hidden');$('deviceData').scrollIntoView();$('status').textContent='Accord enregistré. Appuie sur Configurer OwnTracks maintenant et confirme les réglages proposés dans l’application.'}catch(e){notice(e.message,true)}}
-let runnerMapInstance=null,runnerMapMarkers=[];
+let runnerMapInstance=null,runnerMapMarkers=[],runnerMapLoading=false;
 async function savePeerShare(enabled){
  if(!inviteToken)return;
  try{
@@ -217,6 +217,8 @@ async function savePeerShare(enabled){
  }catch(e){$('peerToggle').checked=!enabled;$('runnerMapStatus').textContent='Impossible de modifier le partage : '+e.message;}
 }
 async function loadRunnerMap(){
+ if(runnerMapLoading)return;
+ runnerMapLoading=true;
  const status=$('runnerMapStatus'),panel=$('runnerMap'),list=$('runnerMapList');
  status.textContent='Chargement des positions…';
  try{
@@ -243,9 +245,10 @@ async function loadRunnerMap(){
    item.appendChild(state);list.appendChild(item);
   }
   if(coords.length)runnerMapInstance.fitBounds(coords,{maxZoom:15,padding:[25,25]});
-  status.textContent='Carte consultée à '+new Date(d.server_time).toLocaleTimeString('fr-FR')+' · '+coords.length+' position(s). Actualisation manuelle pour le moment.';
+  status.textContent='Carte consultée à '+new Date(d.server_time).toLocaleTimeString('fr-FR')+' · '+coords.length+' position(s). Actualisation toutes les 20 secondes lorsque cette page est ouverte.';
   setTimeout(()=>runnerMapInstance?.invalidateSize(),0);
  }catch(e){status.textContent='Carte indisponible : '+e.message;}
+ finally{runnerMapLoading=false;}
 }
 async function copyOwntracksField(field){
  if(!config){notice('Accepte l’invitation pour obtenir un nouveau jeu de paramètres.',true);return}
@@ -284,5 +287,5 @@ window.trailCheckClick=()=>{diagnostic('Test OK : javascript fonctionne');$('cou
 window.addEventListener('error',e=>diagnostic('ERREUR JS : '+e.message));
 window.addEventListener('unhandledrejection',e=>diagnostic('REQUÊTE REJETÉE : '+(e.reason?.message||String(e.reason))));
 diagnostic('Page initialisée · version diagnostic 2');
-if(inviteToken){$('admin').classList.add('hidden');$('invitation').classList.remove('hidden');invite()}else if(jwt){dashboard()}
+if(inviteToken){$('admin').classList.add('hidden');$('invitation').classList.remove('hidden');invite();setInterval(()=>{if(!document.hidden&&$('peerToggle').checked)loadRunnerMap()},20000)}else if(jwt){dashboard()}
 </script><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script></body></html>
