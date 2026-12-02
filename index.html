@@ -119,6 +119,13 @@ async function assistRefresh(){
  }
  try{
   const result=await call('roadbook_get',{event_id:eventId},true);
+  if(!result.data&&((assistData.points||[]).length||(assistData.route||[]).length)){
+   // First synchronization: migrate the older per-event local roadbook instead of losing it.
+   assistRevision=0;assistLoaded=true;assistPending=true;
+   assistSyncState('Ancien roadbook local trouvé : transfert sécurisé vers Supabase…');
+   await assistUpload();
+   return;
+  }
   assistData=result.data||{points:[],route:[],start:'07:00',pace:8};
   assistRevision=result.revision;assistPending=false;assistLoaded=true;
   $('assistStart').value=assistData.start||'07:00';$('assistPace').value=assistData.pace||8;
