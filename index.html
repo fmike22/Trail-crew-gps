@@ -22,12 +22,14 @@
 <div class="gps-actions"><button type="button" class="alt" onclick="assistShowMap()">🗺 Voir le parcours</button><button type="button" class="alt" onclick="assistClearRoute()">↩ Retirer la trace</button></div>
 <p id="assistGpxStatus" class="sub" role="status">Aucune trace chargée.</p>
 <div id="assistRouteMap" style="height:300px;display:none;border-radius:12px;margin:12px 0"></div>
+<p class="notice">Pour la navigation, sélectionne un <b>accès routier réel</b> sur la carte (pas le sentier). Une route visible sur OpenStreetMap ne prouve ni qu'elle est praticable ni que l'assistance y est autorisée.</p><p id="assistAccessStatus" class="sub">Aucun accès routier choisi.</p>
 <h3>Préparer un point d'assistance</h3>
 <label for="assistName">Nom du lieu / point d'assistance</label><input id="assistName" placeholder="Ex. Parking de ravitaillement">
 <div class="buttons"><div style="flex:1;min-width:110px"><label for="assistKm">Kilomètre approximatif</label><input id="assistKm" type="number" step="0.1" min="0" placeholder="Ex. 18.5"></div><div style="flex:1;min-width:110px"><label for="assistTravel">Trajet nécessaire (minutes)</label><input id="assistTravel" type="number" min="0" value="20"></div></div>
 <label for="assistSupplies">Matériel / ravitaillement</label><input id="assistSupplies" placeholder="Eau, alimentation, vêtements">
 <label for="assistNotes">Notes et consignes d'accès</label><input id="assistNotes" placeholder="Ex. accès route à vérifier">
 <label style="display:flex;align-items:center;gap:8px"><input id="assistAuthorized" type="checkbox" style="width:20px;min-height:20px"> Accès vérifié et autorisé par l'organisation</label>
+<div class="gps-actions"><button type="button" class="alt" onclick="assistChooseNewAccess()">📍 Choisir l'accès sur la carte</button><button type="button" class="alt" onclick="assistClearPendingAccess()">↩ Effacer l'accès choisi</button></div>
 <button type="button" onclick="assistAddPoint()">＋ Ajouter au roadbook</button>
 <h3>Prévisions du coureur</h3>
 <div class="buttons"><div style="flex:1;min-width:110px"><label for="assistStart">Heure de départ</label><input id="assistStart" type="time" value="07:00" onchange="assistUpdateForecast()"></div><div style="flex:1;min-width:110px"><label for="assistPace">Allure moyenne estimée (min/km)</label><input id="assistPace" type="number" min="2" max="30" step="0.1" value="8" onchange="assistUpdateForecast()"></div></div>
@@ -93,16 +95,17 @@ async function dashboard(){try{
  }
 }catch(e){logout();notice(e.message,true)}}
 
-let assistData={points:[],route:[],start:'07:00',pace:8},assistMap=null,assistLine=null,assistPins=[],assistRevision=0,assistSaving=false,assistPending=false,assistLoaded=false;
+let assistData={points:[],route:[],start:'07:00',pace:8},assistMap=null,assistLine=null,assistPins=[],assistRevision=0,assistSaving=false,assistPending=false,assistLoaded=false,assistTargetPoint=null,assistPendingAccess=null,assistAccessMarker=null;
 function assistKey(){return 'trailcrew_assistance_v1_'+eventId}
 function assistLoad(){
+ assistTargetPoint=null;assistPendingAccess=null;assistAccessMarker=null;
  assistLoaded=false;assistPending=false;assistRevision=0;
  assistData={points:[],route:[],start:'07:00',pace:8};
  try{const saved=JSON.parse(localStorage.getItem(assistKey())||'null');if(saved&&typeof saved==='object'){assistData={...assistData,...saved};}}catch{}
  $('assistStart').value=assistData.start||'07:00';$('assistPace').value=assistData.pace||8;
  $('assistSection').open=false;
  if(assistMap){assistMap.remove();assistMap=null;assistLine=null;assistPins=[];}
- $('assistRouteMap').style.display='none';
+ $('assistRouteMap').style.display='none';$('assistAccessStatus').textContent='Aucun accès routier choisi.';
  assistRender();
 }
 function assistSave(){
@@ -203,11 +206,59 @@ function assistClearRoute(){
 function assistShowMap(){
  if(!assistData.route||assistData.route.length<2){$('assistGpxStatus').textContent='Importe d’abord un fichier GPX pour afficher son parcours.';return;}
  const element=$('assistRouteMap');element.style.display='block';
- if(!assistMap){assistMap=L.map(element);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(assistMap);}
+ if(!assistMap){
+  assistMap=L.map(element);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(assistMap);
+  assistMap.on('click',e=>assistSelectAccess(e.latlng));
+ }
  if(assistLine)assistMap.removeLayer(assistLine);
  assistLine=L.polyline(assistData.route,{color:'#c33b35',weight:4}).addTo(assistMap);
- assistMap.fitBounds(assistLine.getBounds(),{padding:[15,15]});assistDrawPins();
+ assistMap.fitBounds(assistLine.getBounds(),{padding:[15,15]});assistDrawPins();assistAccessMarker=null;
  setTimeout(()=>assistMap&&assistMap.invalidateSize(),0);
+}
+function assistChooseNewAccess(){
+ assistTargetPoint=null;assistPendingAccess=null;
+ $('assistAccessStatus').textContent='Sur la carte, zoome puis touche l’accès routier réellement utilisable pour ton nouveau point. Vérifie-le sur place et avec le règlement.';
+ assistShowMap();
+}
+function assistChooseExistingAccess(id){
+ assistTargetPoint=id;assistPendingAccess=null;
+ const point=assistData.points.find(p=>p.id===id);
+ $('assistAccessStatus').textContent='Choisis sur la carte un accès routier pour « '+(point?.name||'le point')+' ». Enregistrement automatique après sélection.';
+ $('assistSection').open=true;assistShowMap();$('assistRouteMap').scrollIntoView({block:'center',behavior:'smooth'});
+}
+function assistClearPendingAccess(){
+ assistTargetPoint=null;assistPendingAccess=null;
+ if(assistMap&&assistAccessMarker){assistMap.removeLayer(assistAccessMarker);assistAccessMarker=null;}
+ $('assistAccessStatus').textContent='Sélection d’accès effacée. Les accès des points existants sont conservés.';
+}
+function assistSelectAccess(latlng){
+ if(!assistMap||!Number.isFinite(latlng.lat)||!Number.isFinite(latlng.lng))return;
+ const access=[Number(latlng.lat.toFixed(6)),Number(latlng.lng.toFixed(6))];
+ if(assistAccessMarker)assistMap.removeLayer(assistAccessMarker);
+ assistAccessMarker=L.marker(access).addTo(assistMap);
+ if(assistTargetPoint){
+  const point=assistData.points.find(p=>p.id===assistTargetPoint);
+  if(point){point.access=access;point.authorized=false;assistSave();assistRender();$('assistAccessStatus').textContent='Accès choisi pour '+point.name+'. Vérifie qu’il est autorisé, puis coche son autorisation dans le roadbook.';}
+  assistTargetPoint=null;
+ }else{
+  assistPendingAccess=access;$('assistAccessStatus').textContent='Accès routier sélectionné : '+access.join(', ')+'. Ajoute maintenant ton point au roadbook.';
+ }
+}
+function assistToggleAuthorized(id,checked){
+ const point=assistData.points.find(p=>p.id===id);
+ if(!point)return;
+ if(checked&&!Array.isArray(point.access)){notice('Choisis d’abord un accès routier sur la carte.',true);assistRender();return;}
+ point.authorized=checked;assistSave();assistRender();
+}
+function assistNavigate(id,mode){
+ const point=assistData.points.find(p=>p.id===id);
+ if(!point||!Array.isArray(point.access)||!point.authorized){
+  notice('Navigation indisponible : choisis un accès routier et confirme qu’il est autorisé.',true);return;
+ }
+ const [lat,lon]=point.access;
+ const url='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(lat+','+lon)+'&travelmode='+(mode==='bicycling'?'bicycling':'driving');
+ window.open(url,'_blank','noopener,noreferrer');
 }
 function assistPointCoord(km){
  const route=assistData.route;if(!route||route.length<2)return null;
@@ -229,8 +280,9 @@ function assistAddPoint(){
  if(!eventId){notice('Choisis une course.',true);return;}
  const name=$('assistName').value.trim(),km=Number($('assistKm').value),travel=Number($('assistTravel').value);
  if(!name||name.length>100||$('assistKm').value===''||!Number.isFinite(km)||km<0||km>1000||!Number.isFinite(travel)||travel<0||travel>1440){notice('Indique un lieu, un kilomètre et une durée de trajet valides.',true);return}
- const point={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,km,travel,supplies:$('assistSupplies').value.trim().slice(0,250),notes:$('assistNotes').value.trim().slice(0,500),authorized:$('assistAuthorized').checked};
- assistData.points.push(point);assistData.points.sort((a,b)=>a.km-b.km);assistSave();assistRender();
+ const point={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,km,travel,access:assistPendingAccess, supplies:$('assistSupplies').value.trim().slice(0,250),notes:$('assistNotes').value.trim().slice(0,500),authorized:$('assistAuthorized').checked};
+ if(point.authorized&&!Array.isArray(point.access)){notice('Pour confirmer un accès autorisé, sélectionne d’abord son emplacement routier sur la carte.',true);return;}
+ assistData.points.push(point);assistData.points.sort((a,b)=>a.km-b.km);assistClearPendingAccess();assistSave();assistRender();
  for(const id of ['assistName','assistKm','assistSupplies','assistNotes'])$(id).value='';
  $('assistAuthorized').checked=false;
 }
@@ -256,8 +308,15 @@ function assistRender(){
   const heading=document.createElement('strong');heading.textContent=point.name+' · km '+point.km;
   const timing=document.createElement('p');timing.textContent='Passage estimé : '+assistTime(point.km)+' · Départ assistance suggéré : '+assistTime(point.km,point.travel+15);
   const detail=document.createElement('p');detail.className='sub';detail.textContent=(point.authorized?'✅ Accès déclaré vérifié':'⚠ Accès NON vérifié')+' · '+(point.supplies||'Ravitaillement non précisé')+(point.notes?' · '+point.notes:'');
+  const navrow=document.createElement('div');navrow.className='gps-actions';
+  const choose=document.createElement('button');choose.type='button';choose.className='alt';choose.textContent='📍 '+(Array.isArray(point.access)?'Modifier accès routier':'Définir accès routier');choose.onclick=()=>assistChooseExistingAccess(point.id);navrow.appendChild(choose);
+  const check=document.createElement('label');check.style.display='flex';check.style.alignItems='center';check.style.gap='8px';const tick=document.createElement('input');tick.type='checkbox';tick.checked=!!point.authorized;tick.style.width='20px';tick.style.minHeight='20px';tick.onchange=()=>assistToggleAuthorized(point.id,tick.checked);check.append(tick,document.createTextNode('Accès confirmé autorisé'));navrow.appendChild(check);
+  const canNavigate=!!point.authorized&&Array.isArray(point.access);
+  for(const [mode,label] of [['bicycling','🚴 GPS VTT'],['driving','🚗 GPS voiture']]){
+   const btn=document.createElement('button');btn.type='button';btn.className=mode==='bicycling'?'':'alt';btn.textContent=label;btn.disabled=!canNavigate;btn.title=canNavigate?'Ouvre la navigation routière vers le point confirmé':'Choisir et confirmer un accès routier avant la navigation';btn.onclick=()=>assistNavigate(point.id,mode);navrow.appendChild(btn);
+  }
   const button=document.createElement('button');button.className='danger';button.type='button';button.textContent='Supprimer le point';button.onclick=()=>assistRemovePoint(point.id);
-  card.append(heading,timing,detail,button);panel.appendChild(card);
+  card.append(heading,timing,detail,navrow,button);panel.appendChild(card);
  }
  assistDrawPins();
 }
