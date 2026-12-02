@@ -179,7 +179,7 @@ async function downloadOwnTracksConfig(){
  const url=clean(config.url),username=clean(config.username),password=clean(config.password);
  if(!url.startsWith('https://')||!username||!password){notice('Identifiants incomplets. Recrée la configuration.',true);return}
  const data={_type:'configuration',mode:3,url,auth:true,username,password,moveModeLocatorInterval:10,locatorInterval:10,locatorDisplacement:10};
- const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/octet-stream'});
  const obj=URL.createObjectURL(blob);
  const a=document.createElement('a');a.href=obj;a.download='trail-crew-owntracks.otrc';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(obj),30000);
  notice('Fichier personnel téléchargé : ouvre-le depuis Mes fichiers avec OwnTracks, accepte la configuration puis choisis Déplacer / Move. Ne partage pas ce fichier.');
