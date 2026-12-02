@@ -21,6 +21,8 @@
 <input id="assistGpx" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" onchange="assistImportGpx(this.files[0])">
 <div class="gps-actions"><button type="button" class="alt" onclick="assistShowMap()">🗺 Voir le parcours</button><button type="button" class="alt" onclick="assistClearRoute()">↩ Retirer la trace</button></div>
 <p id="assistGpxStatus" class="sub" role="status">Aucune trace chargée.</p>
+<div class="gps-actions"><button type="button" onclick="assistGenerateEvery2km()">📍 Générer les repères tous les 2 km</button></div>
+<p class="sub">Crée des points provisoires au km 2, 4, 6, etc., jusqu'au dernier kilomètre pair du parcours. Les points existants sont conservés. Chaque nouvel emplacement doit être vérifié avant d'y organiser l'assistance.</p>
 <div id="assistRouteMap" style="height:300px;display:none;border-radius:12px;margin:12px 0"></div>
 <p class="notice">Pour la navigation, sélectionne un <b>accès routier réel</b> sur la carte (pas le sentier). Une route visible sur OpenStreetMap ne prouve ni qu'elle est praticable ni que l'assistance y est autorisée.</p><p id="assistAccessStatus" class="sub">Aucun accès routier choisi.</p>
 <h3>Préparer un point d'assistance</h3>
@@ -196,6 +198,34 @@ async function assistImportGpx(file){
   assistSave();assistRender();assistShowMap();
  }catch(e){$('assistGpxStatus').textContent='Import impossible : '+e.message;}
 }
+function assistGenerateEvery2km(){
+ if(!eventId){notice('Ouvre d’abord une course.',true);return;}
+ if(!assistLoaded){notice('Attends le chargement du roadbook partagé avant de créer les points.',true);return;}
+ if(!Array.isArray(assistData.route)||assistData.route.length<2){notice('Importe la trace GPX de la course pour créer les repères tous les 2 km.',true);return;}
+ // Use actual distance of the saved polyline to ensure the markers and the map use the same path.
+ let length=0;
+ for(let i=1;i<assistData.route.length;i++)length+=assistDistance(assistData.route[i-1],assistData.route[i]);
+ if(length<2){notice('Parcours inférieur à 2 km : aucun repère à créer.',true);return;}
+ const count=Math.min(250,Math.floor((length+0.00001)/2));
+ const newKm=[];
+ for(let n=1;n<=count;n++){
+  const km=n*2;
+  if((assistData.points||[]).some(p=>Math.abs(Number(p.km)-km)<0.05))continue;
+  newKm.push(km);
+ }
+ if(!newKm.length){notice('Tous les repères de 2 km sont déjà présents dans le roadbook.');return;}
+ if(!confirm('Ajouter '+newKm.length+' repères au roadbook du km 2 au km '+(count*2)+' ?\n\nCe sont des repères sur le sentier : aucun accès VTT ou voiture ne sera validé automatiquement. Les points existants seront conservés.'))return;
+ for(const km of newKm){
+  assistData.points.push({
+   id:'auto2km-'+km.toString().replace('.','_'),
+   name:'Repère km '+km,
+   km,travel:20,supplies:'À préparer',notes:'Repère GPX : rechercher et vérifier un point d’accès routier autorisé.',
+   authorized:false,access:null
+  });
+ }
+ assistData.points.sort((a,b)=>a.km-b.km);
+ assistSave();assistRender();notice(newKm.length+' repères kilométriques ajoutés au roadbook : accès GPS VTT/voiture à confirmer.');
+}
 function assistClearRoute(){
  if(!eventId||!assistData.route.length)return;
  if(!confirm('Retirer la trace GPX de cet événement ? Le roadbook restera enregistré.'))return;
@@ -262,8 +292,17 @@ function assistNavigate(id,mode){
 }
 function assistPointCoord(km){
  const route=assistData.route;if(!route||route.length<2)return null;
- let remaining=km;
- for(let i=1;i<route.length;i++){const d=assistDistance(route[i-1],route[i]);if(remaining<=d)return route[i];remaining-=d;}
+ let remaining=Number(km);
+ if(!Number.isFinite(remaining))return null;
+ if(remaining<=0)return route[0];
+ for(let i=1;i<route.length;i++){
+  const d=assistDistance(route[i-1],route[i]);
+  if(remaining<=d&&d>0){
+   const ratio=Math.max(0,Math.min(1,remaining/d));
+   return [route[i-1][0]+ratio*(route[i][0]-route[i-1][0]),route[i-1][1]+ratio*(route[i][1]-route[i-1][1])];
+  }
+  remaining-=d;
+ }
  return route[route.length-1];
 }
 function assistDrawPins(){
