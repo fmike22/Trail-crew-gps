@@ -12,7 +12,7 @@
 <button class="alt" onclick="assistJoinTeam()">Rejoindre cette équipe</button></div>
 <hr><h3>Créer une course</h3><label>Nom</label><input id="eventName" placeholder="Ex. Grand Ménestrail"><label>Lieu</label><input id="eventPlace" placeholder="Ex. Moncontour"><label>Début</label><input id="starts" type="datetime-local"><label>Fin du partage</label><input id="ends" type="datetime-local"><button id="saveCourseBtn" type="button" onclick="window.trailSaveClick && window.trailSaveClick()">Enregistrer la course</button><div id="courseResult" role="status" aria-live="assertive" style="padding:12px 0;font-weight:700;min-height:44px;color:#17624a">🟢 Bouton prêt — appuie pour enregistrer.</div>
 <button type="button" class="alt" onclick="window.trailCheckClick && window.trailCheckClick()">Tester le bouton</button><details style="margin-top:12px"><summary>Journal de diagnostic</summary><pre id="diagnostic" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:#335f52"></pre></details></div>
-<div id="livePanel" class="card hidden"><h2>📍 Suivi GPS — organisateur</h2><p class="sub">Positions privées. Mise à jour toutes les 20 secondes sur cet écran.</p><div class="gps-actions"><button type="button" class="alt" onclick="loadGps()">🔄 Actualiser</button><button type="button" onclick="activateTest()">▶ Test GPS 30 minutes</button></div><p id="gpsStatus" aria-live="polite">Aucune position chargée.</p><div class="runner-key"><span>🟢 Position récente</span><span>🟠 Ancienne</span><span>⚪ Périmée</span></div><div id="liveMap"></div><div id="gpsRunners"></div><p class="notice">Suivi de position indicatif : seules les positions datées de moins de 5 minutes sont récentes. Toujours confirmer la position du coureur autrement pour une intervention d’urgence.</p></div><div id="eventPanel" class="card hidden"><h2 id="currentEvent">Course</h2><div class="good"><b>Coureurs déjà inscrits</b><p class="sub">Retrouve ton profil dans la liste ci-dessous et appuie sur « Nouveau lien ». Pas besoin de te réinscrire.</p><div id="existingRunnersAnchor"></div></div><label>Nom et prénom du coureur</label><input id="runnerName"><label>Dossard (facultatif)</label><input id="bib"><button onclick="createInvite()">Inscrire un nouveau coureur</button><div id="inviteOut"></div><h3>Coureurs inscrits — retrouver mon profil</h3><div id="runners"></div>
+<div id="livePanel" class="card hidden"><h2>📍 Suivi GPS — organisateur</h2><p class="sub">Positions privées. Mise à jour toutes les 20 secondes sur cet écran.</p><div class="gps-actions"><button type="button" class="alt" onclick="loadGps()">🔄 Actualiser</button><button type="button" onclick="activateTest()">▶ Test GPS 30 minutes</button></div><p id="gpsStatus" aria-live="polite">Aucune position chargée.</p><div class="runner-key"><span>🟢 Position récente</span><span>🟠 Ancienne</span><span>⚪ Périmée</span></div><div id="liveMap"></div><div id="gpsRunners"></div><p class="notice">Suivi de position indicatif : seules les positions datées de moins de 5 minutes sont récentes. Toujours confirmer la position du coureur autrement pour une intervention d’urgence.</p></div><div id="eventPanel" class="card hidden"><h2 id="currentEvent">Course</h2><div class="good"><b>Coureurs déjà inscrits</b><p class="sub">Retrouve ton profil dans la liste ci-dessous et appuie sur « Nouveau lien ». Pas besoin de te réinscrire.</p><div id="existingRunnersAnchor"></div></div><label>Nom et prénom du coureur</label><input id="runnerName"><label>Dossard (facultatif)</label><input id="bib"><button type="button" id="createRunnerBtn" onclick="createInvite()">Inscrire un nouveau coureur</button><p id="createRunnerStatus" class="sub" role="status" aria-live="polite"></p><div id="inviteOut"></div><h3>Coureurs inscrits — retrouver mon profil</h3><div id="runners"></div>
 <details id="assistSection" class="box" style="margin-top:18px">
 <summary style="cursor:pointer;font-size:18px;font-weight:800">🧭 Assistance / Roadbook · Ouvrir</summary>
 <p class="sub">Planifie les points d'assistance de cette course. Les points du sentier et les repères kilométriques ne sont jamais des autorisations d'accès. Confirme les accès routiers et le règlement avec l'organisation.</p>
@@ -78,9 +78,24 @@
 <script>
 'use strict';const SB='https://mwelumqhebvmwjurpjiw.supabase.co', API=SB+'/functions/v1/trail-enrollment', KEY='sb_publishable_v0zY8jFJ8b7Y3ueaZ6shDw_lRr5flz5';const $=id=>document.getElementById(id);let jwt=sessionStorage.getItem('trailcrew_jwt')||'',eventId='',inviteToken=new URLSearchParams(location.hash.slice(1)).get('invite')||'',config=null;
 function notice(message,bad=false){$('msg').className=bad?'notice':'good';$('msg').textContent=message}
-async function call(action,data={},authenticated=false){const response=await fetch(API,{method:'POST',headers:{'content-type':'application/json',...(authenticated?{authorization:'Bearer '+jwt}:{})},body:JSON.stringify({action,...data})});const result=await response.json();if(!response.ok)throw Error(result.error||'Erreur du serveur ('+response.status+')');return result}
+async function call(action,data={},authenticated=false){
+ const response=await fetch(API,{method:'POST',headers:{'content-type':'application/json',...(authenticated?{authorization:'Bearer '+jwt}:{})},body:JSON.stringify({action,...data})});
+ const result=await response.json();
+ if(!response.ok){
+  if(response.status===401&&authenticated){
+   jwt='';sessionStorage.removeItem('trailcrew_jwt');stopGps();
+   $('authBox').classList.remove('hidden');$('dashboard').classList.add('hidden');
+   $('eventPanel').classList.add('hidden');$('livePanel').classList.add('hidden');$('assistWorkspace').classList.add('hidden');
+   notice('🔐 Ta session organisateur a expiré. Reconnecte-toi avec ton e-mail et ton mot de passe, puis rouvre ta course. Tes coureurs sont conservés.',true);
+   $('authBox').scrollIntoView({behavior:'smooth',block:'start'});
+   throw Error('Session expirée : reconnecte-toi pour inscrire des coureurs.');
+  }
+  throw Error(result.error||'Erreur du serveur ('+response.status+')');
+ }
+ return result;
+}
 async function auth(mode){try{let email=$('email').value.trim(),pw=$('password').value;if(!email||pw.length<12)throw Error('E-mail requis et 12 caractères minimum pour le mot de passe.');const path=mode==='signup'?'signup':'token?grant_type=password';let r=await fetch(SB+'/auth/v1/'+path,{method:'POST',headers:{'content-type':'application/json',apikey:KEY},body:JSON.stringify({email,password:pw})});let d=await r.json();if(!r.ok)throw Error(d.msg||d.error_description||d.message||'Connexion refusée');if(mode==='signup'&&!d.access_token){notice('Compte créé. Confirme ton adresse e-mail si demandé, puis connecte-toi.');return}jwt=d.access_token;sessionStorage.setItem('trailcrew_jwt',jwt);await dashboard()}catch(e){notice(e.message,true)}}
-function logout(){stopGps();$('assistWorkspace').classList.add('hidden');jwt='';sessionStorage.removeItem('trailcrew_jwt');$('authBox').classList.remove('hidden');$('dashboard').classList.add('hidden');$('eventPanel').classList.add('hidden')}
+function logout(){stopGps();$('assistWorkspace').classList.add('hidden');jwt='';sessionStorage.removeItem('trailcrew_jwt');$('authBox').classList.remove('hidden');$('dashboard').classList.add('hidden');$('eventPanel').classList.add('hidden');$('livePanel').classList.add('hidden')}
 async function dashboard(){try{
  const data=await call('list_events',{},true);
  $('authBox').classList.add('hidden');$('dashboard').classList.remove('hidden');
@@ -463,14 +478,22 @@ async function reissueInvite(runnerId,runnerName){
  }catch(e){notice(e.message,true)}
 }
 async function createInvite(){
+ const button=$('createRunnerBtn'),status=$('createRunnerStatus');
+ if(button.disabled)return;
  try{
+  button.disabled=true;status.textContent='Vérification et inscription en cours…';
   const name=$('runnerName').value.trim();
   if(name.length<2)throw Error('Saisis le nom du coureur. Pour un coureur déjà inscrit, utilise plutôt « Nouveau lien ».');
-  const d=await call('create_invite',{event_id:eventId,name,bib:$('bib').value},true);
+  if(!eventId)throw Error('Choisis ta course dans « Mes événements ».');
+  const d=await call('create_invite',{event_id:eventId,name,bib:$('bib').value.trim()},true);
   showInvitationLink(d.invitation_token,name);
+  status.textContent='✅ Coureur inscrit. Envoie-lui le lien privé affiché ci-dessous.';
   $('runnerName').value='';$('bib').value='';
   await runners();
- }catch(e){notice(e.message,true);$('msg').scrollIntoView({behavior:'smooth',block:'center'})}
+ }catch(e){
+  status.textContent='⚠ '+e.message;
+  notice(e.message,true);
+ }finally{button.disabled=false;}
 }
 
 let trailMap=null,trailMarkers=[],gpsPoll=null,firstGpsFit=true;
