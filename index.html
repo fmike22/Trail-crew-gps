@@ -8,7 +8,29 @@
 <div id="admin"><div id="authBox" class="card"><h2>Organiser mon groupe de coureurs</h2><p class="sub">Chaque organisateur possède son propre compte et ne voit que ses événements, ses coureurs et sa carte GPS. Ne partage jamais ton mot de passe.</p><p class="good"><b>Nouveau sur TRAIL CREW GPS ?</b> Appuie sur « Créer mon compte », confirme ton adresse e-mail si demandé, puis connecte-toi pour créer ta course et inviter tes coureurs.</p><label>Adresse e-mail</label><input id="email" type="email" autocomplete="email"><label>Mot de passe (12 caractères minimum)</label><input id="password" type="password" autocomplete="current-password"><div class="buttons"><button onclick="auth('signin')">Se connecter</button><button class="alt" onclick="auth('signup')">Créer mon compte</button></div></div>
 <div id="dashboard" class="card hidden"><h2>Mes événements</h2><button class="alt" onclick="logout()">Déconnexion</button><div id="events"></div><hr><h3>Créer une course</h3><label>Nom</label><input id="eventName" placeholder="Ex. Grand Ménestrail"><label>Lieu</label><input id="eventPlace" placeholder="Ex. Moncontour"><label>Début</label><input id="starts" type="datetime-local"><label>Fin du partage</label><input id="ends" type="datetime-local"><button id="saveCourseBtn" type="button" onclick="window.trailSaveClick && window.trailSaveClick()">Enregistrer la course</button><div id="courseResult" role="status" aria-live="assertive" style="padding:12px 0;font-weight:700;min-height:44px;color:#17624a">🟢 Bouton prêt — appuie pour enregistrer.</div>
 <button type="button" class="alt" onclick="window.trailCheckClick && window.trailCheckClick()">Tester le bouton</button><details style="margin-top:12px"><summary>Journal de diagnostic</summary><pre id="diagnostic" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:#335f52"></pre></details></div>
-<div id="livePanel" class="card hidden"><h2>📍 Suivi GPS — organisateur</h2><p class="sub">Positions privées. Mise à jour toutes les 20 secondes sur cet écran.</p><div class="gps-actions"><button type="button" class="alt" onclick="loadGps()">🔄 Actualiser</button><button type="button" onclick="activateTest()">▶ Test GPS 30 minutes</button></div><p id="gpsStatus" aria-live="polite">Aucune position chargée.</p><div class="runner-key"><span>🟢 Position récente</span><span>🟠 Ancienne</span><span>⚪ Périmée</span></div><div id="liveMap"></div><div id="gpsRunners"></div><p class="notice">Suivi de position indicatif : seules les positions datées de moins de 5 minutes sont récentes. Toujours confirmer la position du coureur autrement pour une intervention d’urgence.</p></div><div id="eventPanel" class="card hidden"><h2 id="currentEvent">Course</h2><div class="good"><b>Coureurs déjà inscrits</b><p class="sub">Retrouve ton profil dans la liste ci-dessous et appuie sur « Nouveau lien ». Pas besoin de te réinscrire.</p><div id="existingRunnersAnchor"></div></div><label>Nom et prénom du coureur</label><input id="runnerName"><label>Dossard (facultatif)</label><input id="bib"><button onclick="createInvite()">Inscrire un nouveau coureur</button><div id="inviteOut"></div><h3>Coureurs inscrits — retrouver mon profil</h3><div id="runners"></div><p class="notice">Les invitations créées depuis cette page HTTPS peuvent être transmises aux coureurs. Ne publie jamais un lien d’invitation dans le dépôt GitHub. Version de test : vérifier le suivi GPS en déplacement et téléphone verrouillé avant une assistance réelle.</p></div></div>
+<div id="livePanel" class="card hidden"><h2>📍 Suivi GPS — organisateur</h2><p class="sub">Positions privées. Mise à jour toutes les 20 secondes sur cet écran.</p><div class="gps-actions"><button type="button" class="alt" onclick="loadGps()">🔄 Actualiser</button><button type="button" onclick="activateTest()">▶ Test GPS 30 minutes</button></div><p id="gpsStatus" aria-live="polite">Aucune position chargée.</p><div class="runner-key"><span>🟢 Position récente</span><span>🟠 Ancienne</span><span>⚪ Périmée</span></div><div id="liveMap"></div><div id="gpsRunners"></div><p class="notice">Suivi de position indicatif : seules les positions datées de moins de 5 minutes sont récentes. Toujours confirmer la position du coureur autrement pour une intervention d’urgence.</p></div><div id="eventPanel" class="card hidden"><h2 id="currentEvent">Course</h2><div class="good"><b>Coureurs déjà inscrits</b><p class="sub">Retrouve ton profil dans la liste ci-dessous et appuie sur « Nouveau lien ». Pas besoin de te réinscrire.</p><div id="existingRunnersAnchor"></div></div><label>Nom et prénom du coureur</label><input id="runnerName"><label>Dossard (facultatif)</label><input id="bib"><button onclick="createInvite()">Inscrire un nouveau coureur</button><div id="inviteOut"></div><h3>Coureurs inscrits — retrouver mon profil</h3><div id="runners"></div>
+<details id="assistSection" class="box" style="margin-top:18px">
+<summary style="cursor:pointer;font-size:18px;font-weight:800">🧭 Assistance / Roadbook · Ouvrir</summary>
+<p class="sub">Planifie les points d'assistance de cette course. Les points du sentier et les repères kilométriques ne sont jamais des autorisations d'accès. Confirme les accès routiers et le règlement avec l'organisation.</p>
+<p class="notice">Version 1 : le parcours et le roadbook sont enregistrés uniquement dans ce navigateur, séparément par événement. Ils ne sont pas encore synchronisés entre téléphones.</p>
+<label for="assistGpx">Importer la trace GPX de la course</label>
+<input id="assistGpx" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" onchange="assistImportGpx(this.files[0])">
+<div class="gps-actions"><button type="button" class="alt" onclick="assistShowMap()">🗺 Voir le parcours</button><button type="button" class="alt" onclick="assistClearRoute()">↩ Retirer la trace</button></div>
+<p id="assistGpxStatus" class="sub" role="status">Aucune trace chargée.</p>
+<div id="assistRouteMap" style="height:300px;display:none;border-radius:12px;margin:12px 0"></div>
+<h3>Préparer un point d'assistance</h3>
+<label for="assistName">Nom du lieu / point d'assistance</label><input id="assistName" placeholder="Ex. Parking de ravitaillement">
+<div class="buttons"><div style="flex:1;min-width:110px"><label for="assistKm">Kilomètre approximatif</label><input id="assistKm" type="number" step="0.1" min="0" placeholder="Ex. 18.5"></div><div style="flex:1;min-width:110px"><label for="assistTravel">Trajet nécessaire (minutes)</label><input id="assistTravel" type="number" min="0" value="20"></div></div>
+<label for="assistSupplies">Matériel / ravitaillement</label><input id="assistSupplies" placeholder="Eau, alimentation, vêtements">
+<label for="assistNotes">Notes et consignes d'accès</label><input id="assistNotes" placeholder="Ex. accès route à vérifier">
+<label style="display:flex;align-items:center;gap:8px"><input id="assistAuthorized" type="checkbox" style="width:20px;min-height:20px"> Accès vérifié et autorisé par l'organisation</label>
+<button type="button" onclick="assistAddPoint()">＋ Ajouter au roadbook</button>
+<h3>Prévisions du coureur</h3>
+<div class="buttons"><div style="flex:1;min-width:110px"><label for="assistStart">Heure de départ</label><input id="assistStart" type="time" value="07:00" onchange="assistUpdateForecast()"></div><div style="flex:1;min-width:110px"><label for="assistPace">Allure moyenne estimée (min/km)</label><input id="assistPace" type="number" min="2" max="30" step="0.1" value="8" onchange="assistUpdateForecast()"></div></div>
+<p class="sub">Les heures sont des estimations calculées à partir de la distance et de l'allure saisie, pas des horaires de passage réels. Prévoir des marges.</p>
+<h3>Roadbook de cette course</h3><div id="assistPoints"></div>
+<div class="gps-actions"><button class="alt" type="button" onclick="assistPrint()">🖨 Imprimer le roadbook</button></div>
+</details><p class="notice">Les invitations créées depuis cette page HTTPS peuvent être transmises aux coureurs. Ne publie jamais un lien d’invitation dans le dépôt GitHub. Version de test : vérifier le suivi GPS en déplacement et téléphone verrouillé avant une assistance réelle.</p></div></div>
 <div id="invitation" class="hidden"><div class="card"><span style="font-size:12px;color:#226d55;font-weight:800">INVITATION DU COUREUR</span><h2 id="runnerTitle"></h2><p id="eventInfo" class="sub"></p><p id="inviteState" class="sub" role="status"></p><h3>1 · Mon téléphone</h3><div class="buttons"><button id="android" class="device sel" onclick="choose('android')">📱 ANDROID<br><small>Samsung et autres</small></button><button id="iphone" class="device" onclick="choose('iphone')">📱 iPHONE<br><small>Apple iOS</small></button></div>
 <div class="box" id="androidGuide"><b>2 · Installer et autoriser OwnTracks (Android)</b><ol><li><a href="https://play.google.com/store/apps/details?id=org.owntracks.android" target="_blank" rel="noopener">Installer OwnTracks gratuitement</a>.</li><li>Android → Applications → OwnTracks → Autorisations → Position : choisir <b>Toujours autoriser</b> et <b>Position exacte</b>.</li><li>Android → Applications → OwnTracks → Batterie : choisir <b>Non restreinte</b> si disponible.</li><li>Dans OwnTracks → Préférences → Avancé, autoriser <b>l’importation de configuration externe</b> (nécessaire sur les versions récentes).</li><li>Après importation, choisir le mode <b>Déplacer / Move</b> (Ⅱ▶). Tester écran verrouillé et avec Internet actif.</li></ol></div>
 <div class="box hidden" id="iphoneGuide"><b>2 · Installer et autoriser OwnTracks (iPhone)</b><ol><li><a href="https://apps.apple.com/app/owntracks/id692424691" target="_blank" rel="noopener">Installer OwnTracks gratuitement</a>.</li><li>Réglages → Confidentialité et sécurité → Localisation → OwnTracks : choisir <b>Toujours</b> et <b>Position exacte</b>.</li><li>Activer l’actualisation en arrière-plan et autoriser l’importation externe dans les réglages OwnTracks si nécessaire.</li><li>Ouvrir le fichier personnel dans OwnTracks, valider les changements, puis activer le mode <b>Déplacer / Move</b> pendant la course.</li></ol></div>
@@ -61,6 +83,115 @@ async function dashboard(){try{
   actions.append(open,remove);card.append(heading,actions);list.appendChild(card);
  }
 }catch(e){logout();notice(e.message,true)}}
+
+let assistData={points:[],route:[],start:'07:00',pace:8},assistMap=null,assistLine=null,assistPins=[];
+function assistKey(){return 'trailcrew_assistance_v1_'+eventId}
+function assistLoad(){
+ assistData={points:[],route:[],start:'07:00',pace:8};
+ try{const saved=JSON.parse(localStorage.getItem(assistKey())||'null');if(saved&&typeof saved==='object'){assistData={...assistData,...saved};}}catch{}
+ $('assistStart').value=assistData.start||'07:00';$('assistPace').value=assistData.pace||8;
+ $('assistSection').open=false;
+ if(assistMap){assistMap.remove();assistMap=null;assistLine=null;assistPins=[];}
+ $('assistRouteMap').style.display='none';
+ assistRender();
+}
+function assistSave(){
+ if(!eventId)return;
+ try{localStorage.setItem(assistKey(),JSON.stringify(assistData))}catch(e){$('assistGpxStatus').textContent='Stockage du navigateur saturé ou indisponible : '+e.message;}
+}
+function assistDistance(a,b){
+ const R=6371,p=Math.PI/180,dlat=(b[0]-a[0])*p,dlon=(b[1]-a[1])*p;
+ const q=Math.sin(dlat/2)**2+Math.cos(a[0]*p)*Math.cos(b[0]*p)*Math.sin(dlon/2)**2;
+ return R*2*Math.atan2(Math.sqrt(q),Math.sqrt(1-q));
+}
+async function assistImportGpx(file){
+ if(!file)return;
+ if(file.size>5000000){$('assistGpxStatus').textContent='GPX trop volumineux (maximum 5 Mo).';return;}
+ try{
+  const txt=await file.text();const xml=new DOMParser().parseFromString(txt,'application/xml');
+  if(xml.querySelector('parsererror'))throw Error('Fichier GPX XML invalide');
+  const nodes=[...xml.getElementsByTagNameNS('*','trkpt')];
+  const items=nodes.length?nodes:[...xml.getElementsByTagNameNS('*','rtept')];
+  const coords=items.map(p=>[Number(p.getAttribute('lat')),Number(p.getAttribute('lon'))]).filter(p=>p.every(Number.isFinite)&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180);
+  if(coords.length<2)throw Error('Aucun tracé GPX exploitable trouvé');
+  if(!confirm('Remplacer la trace GPX enregistrée pour cet événement ? Les points du roadbook seront conservés.'))return;
+  const stride=Math.max(1,Math.ceil(coords.length/2500));const simplified=coords.filter((_,i)=>i%stride===0);
+  if(simplified[simplified.length-1]!==coords[coords.length-1])simplified.push(coords[coords.length-1]);
+  assistData.route=simplified;assistData.routeName=file.name;
+  assistData.routeKm=coords.slice(1).reduce((sum,p,i)=>sum+assistDistance(coords[i],p),0);
+  assistSave();assistRender();assistShowMap();
+ }catch(e){$('assistGpxStatus').textContent='Import impossible : '+e.message;}
+}
+function assistClearRoute(){
+ if(!eventId||!assistData.route.length)return;
+ if(!confirm('Retirer la trace GPX de cet événement ? Le roadbook restera enregistré.'))return;
+ assistData.route=[];assistData.routeKm=0;assistData.routeName='';assistSave();assistRender();
+ if(assistMap){assistMap.remove();assistMap=null;assistLine=null;assistPins=[];}
+ $('assistRouteMap').style.display='none';
+}
+function assistShowMap(){
+ if(!assistData.route||assistData.route.length<2){$('assistGpxStatus').textContent='Importe d’abord un fichier GPX pour afficher son parcours.';return;}
+ const element=$('assistRouteMap');element.style.display='block';
+ if(!assistMap){assistMap=L.map(element);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(assistMap);}
+ if(assistLine)assistMap.removeLayer(assistLine);
+ assistLine=L.polyline(assistData.route,{color:'#c33b35',weight:4}).addTo(assistMap);
+ assistMap.fitBounds(assistLine.getBounds(),{padding:[15,15]});assistDrawPins();
+ setTimeout(()=>assistMap&&assistMap.invalidateSize(),0);
+}
+function assistPointCoord(km){
+ const route=assistData.route;if(!route||route.length<2)return null;
+ let remaining=km;
+ for(let i=1;i<route.length;i++){const d=assistDistance(route[i-1],route[i]);if(remaining<=d)return route[i];remaining-=d;}
+ return route[route.length-1];
+}
+function assistDrawPins(){
+ if(!assistMap)return;
+ for(const pin of assistPins)assistMap.removeLayer(pin);assistPins=[];
+ for(const point of assistData.points){
+  const pos=assistPointCoord(point.km);if(!pos)continue;
+  const marker=L.circleMarker(pos,{radius:7,color:point.authorized?'#138b5a':'#d18b16',fillOpacity:.85}).addTo(assistMap);
+  const title=document.createElement('span');title.textContent=point.name+' · km '+point.km+' · repère GPX approximatif, accès routier non garanti';
+  marker.bindPopup(title);assistPins.push(marker);
+ }
+}
+function assistAddPoint(){
+ if(!eventId){notice('Choisis une course.',true);return;}
+ const name=$('assistName').value.trim(),km=Number($('assistKm').value),travel=Number($('assistTravel').value);
+ if(!name||name.length>100||$('assistKm').value===''||!Number.isFinite(km)||km<0||km>1000||!Number.isFinite(travel)||travel<0||travel>1440){notice('Indique un lieu, un kilomètre et une durée de trajet valides.',true);return}
+ const point={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,km,travel,supplies:$('assistSupplies').value.trim().slice(0,250),notes:$('assistNotes').value.trim().slice(0,500),authorized:$('assistAuthorized').checked};
+ assistData.points.push(point);assistData.points.sort((a,b)=>a.km-b.km);assistSave();assistRender();
+ for(const id of ['assistName','assistKm','assistSupplies','assistNotes'])$(id).value='';
+ $('assistAuthorized').checked=false;
+}
+function assistRemovePoint(id){
+ const p=assistData.points.find(x=>x.id===id);if(!p||!confirm('Supprimer ce point du roadbook : '+p.name+' ?'))return;
+ assistData.points=assistData.points.filter(x=>x.id!==id);assistSave();assistRender();
+}
+function assistUpdateForecast(){
+ assistData.start=$('assistStart').value||'07:00';assistData.pace=Number($('assistPace').value)||8;assistSave();assistRender();
+}
+function assistTime(km,subtract=0){
+ const parts=(assistData.start||'07:00').split(':').map(Number),pace=Number(assistData.pace)||8;
+ const total=Math.round((parts[0]*60+parts[1]+km*pace-subtract+14400)%1440);
+ return String(Math.floor(total/60)).padStart(2,'0')+'h'+String(total%60).padStart(2,'0');
+}
+function assistRender(){
+ const count=assistData.route?.length||0;
+ $('assistGpxStatus').textContent=count>1?'Trace '+(assistData.routeName||'GPX')+' · '+Number(assistData.routeKm||0).toFixed(1)+' km · '+count+' points de carte (approx.)':'Aucune trace GPX chargée pour cet événement.';
+ const panel=$('assistPoints');panel.replaceChildren();
+ if(!assistData.points.length){const p=document.createElement('p');p.className='sub';p.textContent='Aucun point. Ajoute un lieu d’assistance ci-dessus.';panel.appendChild(p);}
+ for(const point of assistData.points){
+  const card=document.createElement('div');card.className='runner';
+  const heading=document.createElement('strong');heading.textContent=point.name+' · km '+point.km;
+  const timing=document.createElement('p');timing.textContent='Passage estimé : '+assistTime(point.km)+' · Départ assistance suggéré : '+assistTime(point.km,point.travel+15);
+  const detail=document.createElement('p');detail.className='sub';detail.textContent=(point.authorized?'✅ Accès déclaré vérifié':'⚠ Accès NON vérifié')+' · '+(point.supplies||'Ravitaillement non précisé')+(point.notes?' · '+point.notes:'');
+  const button=document.createElement('button');button.className='danger';button.type='button';button.textContent='Supprimer le point';button.onclick=()=>assistRemovePoint(point.id);
+  card.append(heading,timing,detail,button);panel.appendChild(card);
+ }
+ assistDrawPins();
+}
+function assistPrint(){window.print()}
+
 async function deleteEvent(event,button){
  const date=new Date(event.starts_at).toLocaleDateString('fr-FR');
  if(!confirm('Supprimer définitivement la course « '+event.title+' » du '+date+' ?\\n\\nTous ses coureurs, invitations, consentements, appareils et positions GPS seront supprimés. Les liens GPS de cette course ne fonctionneront plus.\\n\\nCette action est irréversible.'))return;
@@ -99,7 +230,7 @@ async function createEvent(){
  }catch(e){diagnostic('ERREUR : '+(e.message||String(e)));result.style.color='#a2252a';result.textContent='⚠ '+(e.message||'Erreur inconnue')+' — La course n’est pas enregistrée.';result.scrollIntoView({behavior:'smooth',block:'center'});}
  finally{btn.disabled=false;btn.textContent='Enregistrer la course';}
 }
-async function selectEvent(e){eventId=e.id;$('eventPanel').classList.remove('hidden');$('livePanel').classList.remove('hidden');$('currentEvent').textContent=e.title;await runners();await loadGps();startGps()}
+async function selectEvent(e){eventId=e.id;assistLoad();$('eventPanel').classList.remove('hidden');$('livePanel').classList.remove('hidden');$('currentEvent').textContent=e.title;await runners();await loadGps();startGps()}
 async function runners(){
  try{
   const d=await call('list_runners',{event_id:eventId},true);
