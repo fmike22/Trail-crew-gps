@@ -36,7 +36,36 @@ function notice(message,bad=false){$('msg').className=bad?'notice':'good';$('msg
 async function call(action,data={},authenticated=false){const response=await fetch(API,{method:'POST',headers:{'content-type':'application/json',...(authenticated?{authorization:'Bearer '+jwt}:{})},body:JSON.stringify({action,...data})});const result=await response.json();if(!response.ok)throw Error(result.error||'Erreur du serveur ('+response.status+')');return result}
 async function auth(mode){try{let email=$('email').value.trim(),pw=$('password').value;if(!email||pw.length<12)throw Error('E-mail requis et 12 caractères minimum pour le mot de passe.');const path=mode==='signup'?'signup':'token?grant_type=password';let r=await fetch(SB+'/auth/v1/'+path,{method:'POST',headers:{'content-type':'application/json',apikey:KEY},body:JSON.stringify({email,password:pw})});let d=await r.json();if(!r.ok)throw Error(d.msg||d.error_description||d.message||'Connexion refusée');if(mode==='signup'&&!d.access_token){notice('Compte créé. Confirme ton adresse e-mail si demandé, puis connecte-toi.');return}jwt=d.access_token;sessionStorage.setItem('trailcrew_jwt',jwt);await dashboard()}catch(e){notice(e.message,true)}}
 function logout(){stopGps();jwt='';sessionStorage.removeItem('trailcrew_jwt');$('authBox').classList.remove('hidden');$('dashboard').classList.add('hidden');$('eventPanel').classList.add('hidden')}
-async function dashboard(){try{let data=await call('list_events',{},true);$('authBox').classList.add('hidden');$('dashboard').classList.remove('hidden');$('events').replaceChildren();data.events.forEach(e=>{let b=document.createElement('button');b.className='alt';b.textContent=e.title+' · '+new Date(e.starts_at).toLocaleDateString('fr-FR');b.onclick=()=>selectEvent(e);$('events').appendChild(b)})}catch(e){logout();notice(e.message,true)}}
+async function dashboard(){try{
+ const data=await call('list_events',{},true);
+ $('authBox').classList.add('hidden');$('dashboard').classList.remove('hidden');
+ const list=$('events');list.replaceChildren();
+ if(!data.events.length)list.textContent='Aucun événement. Crée ta première course.';
+ for(const e of data.events){
+  const card=document.createElement('div');card.className='runner';
+  const heading=document.createElement('strong');heading.textContent=e.title+' · '+new Date(e.starts_at).toLocaleDateString('fr-FR');
+  const actions=document.createElement('div');actions.className='runner-actions';
+  const open=document.createElement('button');open.className='alt';open.type='button';open.textContent='📍 Ouvrir la course';open.onclick=()=>selectEvent(e);
+  const remove=document.createElement('button');remove.className='danger';remove.type='button';remove.textContent='🗑 Supprimer';remove.setAttribute('aria-label','Supprimer '+e.title);
+  remove.onclick=()=>deleteEvent(e,remove);
+  actions.append(open,remove);card.append(heading,actions);list.appendChild(card);
+ }
+}catch(e){logout();notice(e.message,true)}}
+async function deleteEvent(event,button){
+ const date=new Date(event.starts_at).toLocaleDateString('fr-FR');
+ if(!confirm('Supprimer définitivement la course « '+event.title+' » du '+date+' ?\\n\\nTous ses coureurs, invitations, consentements, appareils et positions GPS seront supprimés. Les liens GPS de cette course ne fonctionneront plus.\\n\\nCette action est irréversible.'))return;
+ button.disabled=true;
+ try{
+  const result=await call('delete_event',{event_id:event.id,confirm_delete:true},true);
+  if(!result.deleted)throw Error('Suppression non confirmée par le serveur.');
+  if(eventId===event.id){
+   eventId='';$('eventPanel').classList.add('hidden');$('livePanel').classList.add('hidden');
+   if(typeof gpsTimer!=='undefined'&&gpsTimer){clearInterval(gpsTimer);gpsTimer=null;}
+  }
+  notice('Événement supprimé : '+event.title);
+  await dashboard();
+ }catch(e){notice('Impossible de supprimer cet événement : '+e.message,true);button.disabled=false}
+}
 async function createEvent(){
  const result=$('courseResult'), btn=$('saveCourseBtn');
  diagnostic('Clic reçu · '+new Date().toLocaleTimeString('fr-FR'));
