@@ -6,13 +6,17 @@
 .runner-marker{background:transparent!important;border:none!important}.runner-dot{position:relative;display:grid;place-items:center;width:27px;height:27px;border-radius:50%;font:800 11px system-ui;color:#fff;box-shadow:0 2px 6px #0005;border:3px solid var(--status);background:var(--runner);white-space:nowrap}.runner-dot::after{content:'';position:absolute;inset:-6px;border:2px solid var(--status);border-radius:50%;opacity:.6}.runner-dot.old::after{border-style:dashed}.runner-dot.stale{filter:grayscale(.8);opacity:.73}.runner-key{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:#40584f;margin:6px 0 12px}.runner-key span{display:inline-flex;align-items:center;gap:4px}
 </style><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"></head><body><main><div class="hero"><small>⛰ CENTRE D'ASSISTANCE TRAIL</small><h1>TRAIL CREW <span style="color:var(--lime)">GPS</span></h1><p>Une équipe, une course, une seule carte.</p><div style="font-size:12px;opacity:.8">Version connectée · Site HTTPS</div></div><p id="msg" aria-live="polite"></p>
 <div id="admin"><div id="authBox" class="card"><h2>Organiser mon groupe de coureurs</h2><p class="sub">Chaque organisateur possède son propre compte et ne voit que ses événements, ses coureurs et sa carte GPS. Ne partage jamais ton mot de passe.</p><p class="good"><b>Nouveau sur TRAIL CREW GPS ?</b> Appuie sur « Créer mon compte », confirme ton adresse e-mail si demandé, puis connecte-toi pour créer ta course et inviter tes coureurs.</p><label>Adresse e-mail</label><input id="email" type="email" autocomplete="email"><label>Mot de passe (12 caractères minimum)</label><input id="password" type="password" autocomplete="current-password"><div class="buttons"><button onclick="auth('signin')">Se connecter</button><button class="alt" onclick="auth('signup')">Créer mon compte</button></div></div>
-<div id="dashboard" class="card hidden"><h2>Mes événements</h2><button class="alt" onclick="logout()">Déconnexion</button><div id="events"></div><hr><h3>Créer une course</h3><label>Nom</label><input id="eventName" placeholder="Ex. Grand Ménestrail"><label>Lieu</label><input id="eventPlace" placeholder="Ex. Moncontour"><label>Début</label><input id="starts" type="datetime-local"><label>Fin du partage</label><input id="ends" type="datetime-local"><button id="saveCourseBtn" type="button" onclick="window.trailSaveClick && window.trailSaveClick()">Enregistrer la course</button><div id="courseResult" role="status" aria-live="assertive" style="padding:12px 0;font-weight:700;min-height:44px;color:#17624a">🟢 Bouton prêt — appuie pour enregistrer.</div>
+<div id="dashboard" class="card hidden"><h2>Mes événements</h2><button class="alt" onclick="logout()">Déconnexion</button><div id="events"></div>
+<div class="box"><b>🤝 Rejoindre une équipe d'assistance</b><p class="sub">Tu as reçu un lien d'invitation d'un organisateur ? Connecte-toi puis colle ici son code personnel. Tu auras accès au roadbook partagé, sans les fonctions de suppression.</p>
+<input id="assistJoinCode" placeholder="Code d'invitation d'assistant" autocomplete="off" spellcheck="false">
+<button class="alt" onclick="assistJoinTeam()">Rejoindre cette équipe</button></div>
+<hr><h3>Créer une course</h3><label>Nom</label><input id="eventName" placeholder="Ex. Grand Ménestrail"><label>Lieu</label><input id="eventPlace" placeholder="Ex. Moncontour"><label>Début</label><input id="starts" type="datetime-local"><label>Fin du partage</label><input id="ends" type="datetime-local"><button id="saveCourseBtn" type="button" onclick="window.trailSaveClick && window.trailSaveClick()">Enregistrer la course</button><div id="courseResult" role="status" aria-live="assertive" style="padding:12px 0;font-weight:700;min-height:44px;color:#17624a">🟢 Bouton prêt — appuie pour enregistrer.</div>
 <button type="button" class="alt" onclick="window.trailCheckClick && window.trailCheckClick()">Tester le bouton</button><details style="margin-top:12px"><summary>Journal de diagnostic</summary><pre id="diagnostic" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:#335f52"></pre></details></div>
 <div id="livePanel" class="card hidden"><h2>📍 Suivi GPS — organisateur</h2><p class="sub">Positions privées. Mise à jour toutes les 20 secondes sur cet écran.</p><div class="gps-actions"><button type="button" class="alt" onclick="loadGps()">🔄 Actualiser</button><button type="button" onclick="activateTest()">▶ Test GPS 30 minutes</button></div><p id="gpsStatus" aria-live="polite">Aucune position chargée.</p><div class="runner-key"><span>🟢 Position récente</span><span>🟠 Ancienne</span><span>⚪ Périmée</span></div><div id="liveMap"></div><div id="gpsRunners"></div><p class="notice">Suivi de position indicatif : seules les positions datées de moins de 5 minutes sont récentes. Toujours confirmer la position du coureur autrement pour une intervention d’urgence.</p></div><div id="eventPanel" class="card hidden"><h2 id="currentEvent">Course</h2><div class="good"><b>Coureurs déjà inscrits</b><p class="sub">Retrouve ton profil dans la liste ci-dessous et appuie sur « Nouveau lien ». Pas besoin de te réinscrire.</p><div id="existingRunnersAnchor"></div></div><label>Nom et prénom du coureur</label><input id="runnerName"><label>Dossard (facultatif)</label><input id="bib"><button onclick="createInvite()">Inscrire un nouveau coureur</button><div id="inviteOut"></div><h3>Coureurs inscrits — retrouver mon profil</h3><div id="runners"></div>
 <details id="assistSection" class="box" style="margin-top:18px">
 <summary style="cursor:pointer;font-size:18px;font-weight:800">🧭 Assistance / Roadbook · Ouvrir</summary>
 <p class="sub">Planifie les points d'assistance de cette course. Les points du sentier et les repères kilométriques ne sont jamais des autorisations d'accès. Confirme les accès routiers et le règlement avec l'organisation.</p>
-<p class="notice">Version 1 : le parcours et le roadbook sont enregistrés uniquement dans ce navigateur, séparément par événement. Ils ne sont pas encore synchronisés entre téléphones.</p>
+<p class="good">Roadbook partagé avec Supabase : les membres autorisés d'une même course peuvent retrouver les points sur leurs téléphones. Utilise « Recharger » pour voir les changements.</p>
 <label for="assistGpx">Importer la trace GPX de la course</label>
 <input id="assistGpx" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" onchange="assistImportGpx(this.files[0])">
 <div class="gps-actions"><button type="button" class="alt" onclick="assistShowMap()">🗺 Voir le parcours</button><button type="button" class="alt" onclick="assistClearRoute()">↩ Retirer la trace</button></div>
@@ -31,7 +35,12 @@
 <h3>Roadbook de cette course</h3><div id="assistPoints"></div>
 <div class="gps-actions"><button class="alt" type="button" onclick="assistPrint()">🖨 Imprimer le roadbook</button></div>
 </details><p class="notice">Les invitations créées depuis cette page HTTPS peuvent être transmises aux coureurs. Ne publie jamais un lien d’invitation dans le dépôt GitHub. Version de test : vérifier le suivi GPS en déplacement et téléphone verrouillé avant une assistance réelle.</p></div></div>
-<div id="invitation" class="hidden"><div class="card"><span style="font-size:12px;color:#226d55;font-weight:800">INVITATION DU COUREUR</span><h2 id="runnerTitle"></h2><p id="eventInfo" class="sub"></p><p id="inviteState" class="sub" role="status"></p><h3>1 · Mon téléphone</h3><div class="buttons"><button id="android" class="device sel" onclick="choose('android')">📱 ANDROID<br><small>Samsung et autres</small></button><button id="iphone" class="device" onclick="choose('iphone')">📱 iPHONE<br><small>Apple iOS</small></button></div>
+<div id="assistWorkspace" class="card hidden"><h2 id="assistEventHeading">🧭 Assistance partagée</h2>
+<p id="assistSyncState" class="sub" role="status">Synchronisation non initialisée.</p>
+<div id="assistTeam" class="box hidden"><h3>Partager ce roadbook avec mes assistants</h3><button class="alt" type="button" onclick="assistCreateInvite()">🔗 Inviter un assistant</button><div id="assistTeamInvite"></div><p class="sub">L'assistant doit créer son propre compte. Son lien donne accès uniquement à l'assistance de cette course pendant 7 jours pour rejoindre l'équipe.</p></div>
+<div class="gps-actions"><button type="button" class="alt" onclick="assistRefresh()">🔄 Recharger le roadbook partagé</button></div>
+<div id="assistMount"></div>
+</div><div id="invitation" class="hidden"><div class="card"><span style="font-size:12px;color:#226d55;font-weight:800">INVITATION DU COUREUR</span><h2 id="runnerTitle"></h2><p id="eventInfo" class="sub"></p><p id="inviteState" class="sub" role="status"></p><h3>1 · Mon téléphone</h3><div class="buttons"><button id="android" class="device sel" onclick="choose('android')">📱 ANDROID<br><small>Samsung et autres</small></button><button id="iphone" class="device" onclick="choose('iphone')">📱 iPHONE<br><small>Apple iOS</small></button></div>
 <div class="box" id="androidGuide"><b>2 · Installer et autoriser OwnTracks (Android)</b><ol><li><a href="https://play.google.com/store/apps/details?id=org.owntracks.android" target="_blank" rel="noopener">Installer OwnTracks gratuitement</a>.</li><li>Android → Applications → OwnTracks → Autorisations → Position : choisir <b>Toujours autoriser</b> et <b>Position exacte</b>.</li><li>Android → Applications → OwnTracks → Batterie : choisir <b>Non restreinte</b> si disponible.</li><li>Dans OwnTracks → Préférences → Avancé, autoriser <b>l’importation de configuration externe</b> (nécessaire sur les versions récentes).</li><li>Après importation, choisir le mode <b>Déplacer / Move</b> (Ⅱ▶). Tester écran verrouillé et avec Internet actif.</li></ol></div>
 <div class="box hidden" id="iphoneGuide"><b>2 · Installer et autoriser OwnTracks (iPhone)</b><ol><li><a href="https://apps.apple.com/app/owntracks/id692424691" target="_blank" rel="noopener">Installer OwnTracks gratuitement</a>.</li><li>Réglages → Confidentialité et sécurité → Localisation → OwnTracks : choisir <b>Toujours</b> et <b>Position exacte</b>.</li><li>Activer l’actualisation en arrière-plan et autoriser l’importation externe dans les réglages OwnTracks si nécessaire.</li><li>Ouvrir le fichier personnel dans OwnTracks, valider les changements, puis activer le mode <b>Déplacer / Move</b> pendant la course.</li></ol></div>
 <div class="box"><b>3 · Mon accord GPS</b><p>J’accepte que l’organisateur consulte ma position GPS et l’heure de mes déplacements pendant cette course pour préparer mon assistance. Je peux refuser et retirer cet accord à tout moment. Les positions ne sont pas publiques. Les autres coureurs de cette course peuvent les consulter uniquement si je coche séparément le consentement au partage entre coureurs. Les positions GPS sont supprimées automatiquement entre 48 et 49 heures après la fin prévue de la course. Retirer mon accord arrête immédiatement la consultation et les nouveaux enregistrements (l’effacement automatique des anciennes positions intervient ensuite). Le suivi nécessite le GPS et une connexion Internet, et ne remplace pas un dispositif de secours.</p><label><input type="checkbox" id="consent" style="width:auto;min-height:0;margin-right:8px"> J’accepte librement le suivi GPS pour cette course</label>
@@ -67,7 +76,7 @@
 function notice(message,bad=false){$('msg').className=bad?'notice':'good';$('msg').textContent=message}
 async function call(action,data={},authenticated=false){const response=await fetch(API,{method:'POST',headers:{'content-type':'application/json',...(authenticated?{authorization:'Bearer '+jwt}:{})},body:JSON.stringify({action,...data})});const result=await response.json();if(!response.ok)throw Error(result.error||'Erreur du serveur ('+response.status+')');return result}
 async function auth(mode){try{let email=$('email').value.trim(),pw=$('password').value;if(!email||pw.length<12)throw Error('E-mail requis et 12 caractères minimum pour le mot de passe.');const path=mode==='signup'?'signup':'token?grant_type=password';let r=await fetch(SB+'/auth/v1/'+path,{method:'POST',headers:{'content-type':'application/json',apikey:KEY},body:JSON.stringify({email,password:pw})});let d=await r.json();if(!r.ok)throw Error(d.msg||d.error_description||d.message||'Connexion refusée');if(mode==='signup'&&!d.access_token){notice('Compte créé. Confirme ton adresse e-mail si demandé, puis connecte-toi.');return}jwt=d.access_token;sessionStorage.setItem('trailcrew_jwt',jwt);await dashboard()}catch(e){notice(e.message,true)}}
-function logout(){stopGps();jwt='';sessionStorage.removeItem('trailcrew_jwt');$('authBox').classList.remove('hidden');$('dashboard').classList.add('hidden');$('eventPanel').classList.add('hidden')}
+function logout(){stopGps();$('assistWorkspace').classList.add('hidden');jwt='';sessionStorage.removeItem('trailcrew_jwt');$('authBox').classList.remove('hidden');$('dashboard').classList.add('hidden');$('eventPanel').classList.add('hidden')}
 async function dashboard(){try{
  const data=await call('list_events',{},true);
  $('authBox').classList.add('hidden');$('dashboard').classList.remove('hidden');
@@ -75,18 +84,19 @@ async function dashboard(){try{
  if(!data.events.length)list.textContent='Aucun événement. Crée ta première course.';
  for(const e of data.events){
   const card=document.createElement('div');card.className='runner';
-  const heading=document.createElement('strong');heading.textContent=e.title+' · '+new Date(e.starts_at).toLocaleDateString('fr-FR');
+  const heading=document.createElement('strong');heading.textContent=e.title+' · '+new Date(e.starts_at).toLocaleDateString('fr-FR')+(e.role==='assistant'?' · assistant':'');
   const actions=document.createElement('div');actions.className='runner-actions';
   const open=document.createElement('button');open.className='alt';open.type='button';open.textContent='📍 Ouvrir la course';open.onclick=()=>selectEvent(e);
   const remove=document.createElement('button');remove.className='danger';remove.type='button';remove.textContent='🗑 Supprimer';remove.setAttribute('aria-label','Supprimer '+e.title);
   remove.onclick=()=>deleteEvent(e,remove);
-  actions.append(open,remove);card.append(heading,actions);list.appendChild(card);
+  actions.append(open);if(e.role!=='assistant')actions.append(remove);card.append(heading,actions);list.appendChild(card);
  }
 }catch(e){logout();notice(e.message,true)}}
 
-let assistData={points:[],route:[],start:'07:00',pace:8},assistMap=null,assistLine=null,assistPins=[];
+let assistData={points:[],route:[],start:'07:00',pace:8},assistMap=null,assistLine=null,assistPins=[],assistRevision=0,assistSaving=false,assistPending=false,assistLoaded=false;
 function assistKey(){return 'trailcrew_assistance_v1_'+eventId}
 function assistLoad(){
+ assistLoaded=false;assistPending=false;assistRevision=0;
  assistData={points:[],route:[],start:'07:00',pace:8};
  try{const saved=JSON.parse(localStorage.getItem(assistKey())||'null');if(saved&&typeof saved==='object'){assistData={...assistData,...saved};}}catch{}
  $('assistStart').value=assistData.start||'07:00';$('assistPace').value=assistData.pace||8;
@@ -97,7 +107,61 @@ function assistLoad(){
 }
 function assistSave(){
  if(!eventId)return;
- try{localStorage.setItem(assistKey(),JSON.stringify(assistData))}catch(e){$('assistGpxStatus').textContent='Stockage du navigateur saturé ou indisponible : '+e.message;}
+ try{localStorage.setItem(assistKey(),JSON.stringify(assistData))}catch(e){$('assistGpxStatus').textContent='Sauvegarde locale indisponible : '+e.message;}
+ assistPending=true;assistSyncState('Modifications locales en attente de synchronisation…');
+ assistUpload();
+}
+function assistSyncState(t){$('assistSyncState').textContent=t;}
+async function assistRefresh(){
+ if(!eventId)return;
+ if(assistSaving||assistPending){
+  if(!confirm('Des modifications locales ne sont pas encore synchronisées. Les remplacer par la version du serveur ?'))return;
+ }
+ try{
+  const result=await call('roadbook_get',{event_id:eventId},true);
+  assistData=result.data||{points:[],route:[],start:'07:00',pace:8};
+  assistRevision=result.revision;assistPending=false;assistLoaded=true;
+  $('assistStart').value=assistData.start||'07:00';$('assistPace').value=assistData.pace||8;
+  try{localStorage.setItem(assistKey(),JSON.stringify(assistData))}catch{}
+  assistRender();
+  assistSyncState(result.updated_at?'✓ Roadbook synchronisé · '+new Date(result.updated_at).toLocaleString('fr-FR'):'Aucun roadbook partagé enregistré pour cette course.');
+ }catch(e){assistSyncState('⚠ Synchronisation impossible : '+e.message+'. Une copie locale peut rester disponible.');}
+}
+async function assistUpload(){
+ if(assistSaving||!assistPending||!assistLoaded)return;
+ assistSaving=true;assistPending=false;
+ const sending=JSON.parse(JSON.stringify(assistData)),revision=assistRevision;
+ try{
+  const result=await call('roadbook_save',{event_id:eventId,revision,data:sending},true);
+  assistRevision=result.revision;
+  assistSyncState('✓ Enregistré dans Supabase · '+new Date().toLocaleTimeString('fr-FR'));
+ }catch(e){
+  assistPending=false;
+  assistSyncState('⚠ Enregistrement non confirmé : '+e.message+'. La copie reste dans ce navigateur. Recharge seulement si tu acceptes de remplacer ces changements.');
+ }finally{assistSaving=false;if(assistPending)assistUpload();}
+}
+async function assistCreateInvite(){
+ if(!eventId)return;
+ try{
+  const r=await call('assistant_invite',{event_id:eventId},true);
+  const target=$('assistTeamInvite');target.replaceChildren();
+  const url=location.origin+location.pathname+'#assistant='+r.token;
+  const label=document.createElement('p');label.textContent='Lien personnel valable 7 jours (à communiquer uniquement à l’assistant) :';
+  const input=document.createElement('input');input.value=url;input.readOnly=true;
+  const copy=document.createElement('button');copy.className='alt';copy.textContent='Copier le lien';copy.onclick=async()=>{await navigator.clipboard.writeText(url);notice('Lien assistant copié.')};
+  target.append(label,input,copy);
+ }catch(e){notice('Invitation impossible : '+e.message,true);}
+}
+async function assistJoinTeam(){
+ const text=$('assistJoinCode').value.trim(),token=text.includes('#assistant=')?text.split('#assistant=')[1].split('&')[0]:text;
+ if(!/^[a-f0-9]{64}$/.test(token)){notice('Colle le lien ou le code complet d’invitation.',true);return}
+ try{
+  const r=await call('assistant_join',{token},true);
+  $('assistJoinCode').value='';
+  if(location.hash.startsWith('#assistant='))history.replaceState(null,'',location.pathname);
+  notice('Tu as rejoint l’équipe : '+r.event.title+'. Le roadbook apparaît dans ta liste.');
+  await dashboard();
+ }catch(e){notice('Accès assistant impossible : '+e.message,true);}
 }
 function assistDistance(a,b){
  const R=6371,p=Math.PI/180,dlat=(b[0]-a[0])*p,dlon=(b[1]-a[1])*p;
@@ -200,7 +264,7 @@ async function deleteEvent(event,button){
   const result=await call('delete_event',{event_id:event.id,confirm_delete:true},true);
   if(!result.deleted)throw Error('Suppression non confirmée par le serveur.');
   if(eventId===event.id){
-   eventId='';$('eventPanel').classList.add('hidden');$('livePanel').classList.add('hidden');
+   $('assistWorkspace').classList.add('hidden');try{localStorage.removeItem(assistKey());}catch{}eventId='';$('eventPanel').classList.add('hidden');$('livePanel').classList.add('hidden');
    if(typeof gpsTimer!=='undefined'&&gpsTimer){clearInterval(gpsTimer);gpsTimer=null;}
   }
   notice('Événement supprimé : '+event.title);
@@ -230,7 +294,18 @@ async function createEvent(){
  }catch(e){diagnostic('ERREUR : '+(e.message||String(e)));result.style.color='#a2252a';result.textContent='⚠ '+(e.message||'Erreur inconnue')+' — La course n’est pas enregistrée.';result.scrollIntoView({behavior:'smooth',block:'center'});}
  finally{btn.disabled=false;btn.textContent='Enregistrer la course';}
 }
-async function selectEvent(e){eventId=e.id;assistLoad();$('eventPanel').classList.remove('hidden');$('livePanel').classList.remove('hidden');$('currentEvent').textContent=e.title;await runners();await loadGps();startGps()}
+async function selectEvent(e){
+ stopGps();eventId=e.id;
+ $('assistWorkspace').classList.remove('hidden');
+ $('assistEventHeading').textContent='🧭 Assistance / Roadbook · '+e.title;
+ $('assistMount').appendChild($('assistSection'));
+ $('assistTeam').classList.toggle('hidden',e.role==='assistant');
+ $('eventPanel').classList.toggle('hidden',e.role==='assistant');
+ $('livePanel').classList.toggle('hidden',e.role==='assistant');
+ $('currentEvent').textContent=e.title;
+ assistLoad();await assistRefresh();
+ if(e.role!=='assistant'){await runners();await loadGps();startGps();}
+}
 async function runners(){
  try{
   const d=await call('list_runners',{event_id:eventId},true);
@@ -418,5 +493,9 @@ window.trailCheckClick=()=>{diagnostic('Test OK : javascript fonctionne');$('cou
 window.addEventListener('error',e=>diagnostic('ERREUR JS : '+e.message));
 window.addEventListener('unhandledrejection',e=>diagnostic('REQUÊTE REJETÉE : '+(e.reason?.message||String(e.reason))));
 diagnostic('Page initialisée · version diagnostic 2');
-if(inviteToken){$('admin').classList.add('hidden');$('invitation').classList.remove('hidden');invite();setInterval(()=>{if(!document.hidden&&$('peerToggle').checked)loadRunnerMap()},20000)}else if(jwt){dashboard()}
+if(inviteToken){$('admin').classList.add('hidden');$('invitation').classList.remove('hidden');invite();setInterval(()=>{if(!document.hidden&&$('peerToggle').checked)loadRunnerMap()},20000)}else{
+ const teamToken=new URLSearchParams(location.hash.slice(1)).get('assistant');
+ if(teamToken){$('assistJoinCode').value=teamToken;notice('Invitation d’assistant reçue. Connecte-toi puis appuie sur « Rejoindre cette équipe ».');}
+ if(jwt)dashboard();
+}
 </script><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script></body></html>
