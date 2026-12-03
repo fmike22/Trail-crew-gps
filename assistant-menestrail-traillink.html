@@ -18,7 +18,7 @@ select,input[type="number"]{font:inherit;border:1px solid #6b8b92;background:#0b
 <body><main id="assistance"><div class="top"><div><h1>📍 Assistance Ménestrail</h1><small>28 points GPS · de 2 à 56 km</small></div><div class="count" id="counter">0 / 28 validés</div></div>
 <a class="traillink-live" href="https://script.google.com/macros/s/AKfycbwe7J_WuXC3GtKRZHBnR70wLKlrXrCbLvQ7SWIBsmWJh0VQ-ffJ47AkQdTEx3jafOSWhg/exec" aria-label="Ouvrir TrailLink Live, retour par le bouton Retour du téléphone">📡 Ouvrir TrailLink Live <span>↗</span></a>
 <p class="hint" style="margin-top:5px;margin-bottom:14px">Pour revenir ici depuis TrailLink, utilise la touche <strong>Retour</strong> de ton téléphone. Tes points GPS restent sauvegardés.</p>
-<div class="tools"><button id="mode" class="alt" type="button">🚴 VTT</button><button id="share" type="button">🔗 Partager les points validés</button></div>
+<div class="tools" role="group" aria-label="Choisir le moyen de transport"><button id="mode" class="main" type="button" aria-pressed="true">🚴 GPS VTT</button><button id="carMode" class="alt" type="button" aria-pressed="false">🚗 GPS voiture</button></div>
 <button id="approveAll" type="button" class="alt" style="width:100%;margin-bottom:12px">✅ Valider mes accès routiers déjà enregistrés</button>
 <div id="list"></div>
 <p class="hint">Les coordonnées bleues du GPX ne sont pas forcément des accès routiers. Pour chaque km, choisis et valide un accès autorisé avant d'utiliser Google Maps. Les points sont mémorisés dans ce navigateur. Pour les partager avec les autres, utilise le bouton « Partager ».</p>
@@ -112,13 +112,14 @@ $('approveAll').onclick=()=>{
  for(const p of eligible){const a=previous[String(p.km)];saved[p.km]={lat:Number(a.lat),lon:Number(a.lon)};}
  persist();render();toast('✅ '+eligible.length+' accès validé(s) et sauvegardé(s).');
 };
-$('mode').onclick=()=>{mode=mode==='bicycling'?'driving':'bicycling';$('mode').textContent=mode==='bicycling'?'🚴 VTT':'🚗 Voiture'};
-$('share').onclick=async()=>{
- const entries=POINTS.filter(p=>valid(saved[p.km])).map(p=>[p.km,Number(saved[p.km].lat),Number(saved[p.km].lon)]);
- if(!entries.length){alert('Valide au moins un accès avant de partager.');return}
- const encoded=btoa(JSON.stringify(entries)).split('+').join('-').split('/').join('_').replace(/=+$/,'');
- const url=new URL(location.href);url.searchParams.set('acces',encoded);url.hash='';
- try{await navigator.clipboard.writeText(url.href);toast('🔗 Lien copié : '+entries.length+' accès partagés')}catch{prompt('Copie ce lien pour les accompagnateurs :',url.href)}
-};
+function selectNavigationMode(next){
+ mode=next;
+ $('mode').className=mode==='bicycling'?'main':'alt';
+ $('carMode').className=mode==='driving'?'main':'alt';
+ $('mode').setAttribute('aria-pressed',String(mode==='bicycling'));
+ $('carMode').setAttribute('aria-pressed',String(mode==='driving'));
+}
+$('mode').onclick=()=>selectNavigationMode('bicycling');
+$('carMode').onclick=()=>selectNavigationMode('driving');
 render();
 </script></body></html>
