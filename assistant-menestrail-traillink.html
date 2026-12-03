@@ -21,17 +21,18 @@ select,input[type="number"]{font:inherit;border:1px solid #6b8b92;background:#0b
 <p class="hint" style="margin-top:5px;margin-bottom:14px">Pour revenir ici depuis TrailLink, utilise la touche <strong>Retour</strong> de ton téléphone. Tes points GPS restent sauvegardés.</p>
 <div class="tools" role="group" aria-label="Choisir le moyen de transport"><button id="mode" class="main" type="button" aria-pressed="true">🚴 GPS VTT</button><button id="carMode" class="alt" type="button" aria-pressed="false">🚗 GPS voiture</button></div>
 <button id="approveAll" type="button" class="alt" style="width:100%;margin-bottom:12px">✅ Valider mes accès routiers déjà enregistrés</button>
+
+<h2 id="listTitle" style="font-size:17px;margin:17px 0 7px">📍 Mes 28 points GPS</h2>
+<div id="list"></div>
 <section id="gpxSection" class="card gpx-section" aria-label="Carte du parcours GPX">
 <div class="row"><strong>🗺 Parcours GPX et accès validés</strong><small id="gpxStatus">Carte à charger</small></div>
 <div id="gpxMap" role="application" aria-label="Carte du parcours et des points d'assistance" style="height:370px;max-height:52vh;background:#203d49;border-radius:10px;margin-top:10px"></div>
 <p class="hint">🟢 Accès routier validé : toucher le marqueur pour rejoindre. 🟠 Repère du parcours : accès non validé, navigation désactivée.</p>
 <button type="button" class="alt" id="goToList" style="width:100%">📍 Modifier / valider un point dans la liste</button>
 </section>
-<h2 id="listTitle" style="font-size:17px;margin:17px 0 7px">📍 Mes 28 points GPS</h2>
-<div id="list"></div>
-<p class="hint">Les coordonnées bleues du GPX ne sont pas forcément des accès routiers. Pour chaque km, choisis et valide un accès autorisé avant d'utiliser Google Maps. Les points sont mémorisés dans ce navigateur. Pour les partager avec les autres, utilise le bouton « Partager ».</p>
+<p class="hint">Les repères du GPX ne garantissent pas un accès routier. Valide les coordonnées routières avant d’utiliser Google Maps. Les accès sauvegardés dans ce navigateur ne sont pas automatiquement visibles par les autres personnes ouvrant ce lien.</p>
 </main>
-<nav class="bottom-nav" aria-label="Navigation principale"><a href="https://script.google.com/macros/s/AKfycbwe7J_WuXC3GtKRZHBnR70wLKlrXrCbLvQ7SWIBsmWJh0VQ-ffJ47AkQdTEx3jafOSWhg/exec" aria-label="Ouvrir TrailLink Live, puis utiliser Retour sur le téléphone pour revenir à l'assistance">📡 TrailLink Live</a><a href="#gpxSection" id="showGpx" class="active" aria-current="page">🗺 Carte GPX</a></nav>
+<nav class="bottom-nav" aria-label="Navigation principale"><a href="https://script.google.com/macros/s/AKfycbwe7J_WuXC3GtKRZHBnR70wLKlrXrCbLvQ7SWIBsmWJh0VQ-ffJ47AkQdTEx3jafOSWhg/exec" aria-label="Ouvrir TrailLink Live, puis utiliser Retour sur le téléphone pour revenir à l'assistance">📡 TrailLink Live</a><a href="#gpxSection" id="showGpx">🗺 Carte GPX</a></nav>
 <div id="editor" role="dialog" aria-modal="true" aria-labelledby="editTitle"><div class="modal">
 <div class="modalhead"><h2 id="editTitle">Valider accès</h2><button id="close" class="alt" type="button">✕ Fermer</button></div>
 <p class="hint">Sur la carte, touche l'endroit exact où tu peux t'arrêter en sécurité, sur une voie accessible. Tu peux aussi saisir ses coordonnées.</p>
