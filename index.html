@@ -21,6 +21,15 @@
 <input id="assistGpx" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" onchange="assistImportGpx(this.files[0])">
 <div class="gps-actions"><button type="button" class="alt" onclick="assistShowMap()">🗺 Voir le parcours</button><button type="button" class="alt" onclick="assistClearRoute()">↩ Retirer la trace</button></div>
 <p id="assistGpxStatus" class="sub" role="status">Aucune trace chargée.</p>
+<div class="box" style="border:1px solid #d5e5dc;margin-top:12px">
+ <b>📡 Points d'assistance dans OwnTracks</b>
+ <p class="sub">Exporte des régions OwnTracks sans modifier ton serveur GPS ni tes identifiants. Importe le fichier .otrw depuis ton Samsung dans OwnTracks.</p>
+ <div class="gps-actions">
+  <button type="button" class="alt" onclick="assistExportOwnTracks(false)">⬇ Accès confirmés (.otrw)</button>
+  <button type="button" class="alt" onclick="assistExportOwnTracks(true)">⬇ Tous les repères GPX (.otrw)</button>
+ </div>
+ <p class="notice">Les repères non confirmés sont sur le sentier et ne doivent pas servir de destination routière. OwnTracks les traite comme des zones GPS, ce qui peut générer des événements d'entrée/sortie. Teste d'abord quelques points.</p>
+</div>
 <div class="gps-actions"><button type="button" onclick="assistGenerateEvery2km()">📍 Générer les repères tous les 2 km</button></div>
 <p class="sub">Crée des points provisoires au km 2, 4, 6, etc., jusqu'au dernier kilomètre pair du parcours. Les points existants sont conservés. Chaque nouvel emplacement doit être vérifié avant d'y organiser l'assistance.</p>
 <div id="assistRouteMap" style="height:300px;display:none;border-radius:12px;margin:12px 0"></div>
@@ -189,6 +198,37 @@ async function assistJoinTeam(){
   notice('Tu as rejoint l’équipe : '+r.event.title+'. Le roadbook apparaît dans ta liste.');
   await dashboard();
  }catch(e){notice('Accès assistant impossible : '+e.message,true);}
+}
+function assistExportOwnTracks(includeUnverified){
+ if(!eventId)return notice('Ouvre une course avant l’export.',true);
+ const points=Array.isArray(assistData.points)?assistData.points:[];
+ const eligible=points.map(p=>{
+  const access=Array.isArray(p.access)&&p.access.length===2&&p.access.every(Number.isFinite)?p.access:null;
+  if(p.authorized&&access)return {p,coords:access,confirmed:true};
+  if(!includeUnverified)return null;
+  const route=assistPointCoord(p.km);
+  return route?{p,coords:route,confirmed:false}:null;
+ }).filter(Boolean);
+ if(!eligible.length){
+  notice(includeUnverified?'Aucun point avec coordonnées. Importe un GPX puis génère les points tous les 2 km.':'Aucun accès routier confirmé. Définis et valide au moins un point dans le roadbook.',true);
+  return;
+ }
+ if(eligible.length>100){notice('Trop de régions pour un seul export. Limite à 100 points.',true);return;}
+ if(includeUnverified&&!confirm('Exporter '+eligible.length+' régions dans OwnTracks ? Les repères bleus correspondent au sentier, pas à un accès d’assistance. Beaucoup de régions peuvent augmenter les notifications et solliciter le téléphone.'))return;
+ const timestamp=Math.floor(Date.now()/1000);
+ // Stable IDs per event/km; avoid collisions with existing regions. No OwnTracks connection credentials included.
+ const waypoints=eligible.map((item,index)=>{
+  const {p,coords,confirmed}=item;
+  const id='tc-'+eventId.slice(0,8)+'-'+String(p.id).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,42);
+  return {_type:'waypoint',rid:id,desc:(confirmed?'Assistance ':'Repere GPX ')+String(p.name||('Km '+p.km)).slice(0,70),rad:60,lat:Number(coords[0]),lon:Number(coords[1]),tst:timestamp+index};
+ });
+ const doc={_type:'waypoints',waypoints};
+ const blob=new Blob([JSON.stringify(doc,null,2)],{type:'application/json'});
+ const objectURL=URL.createObjectURL(blob);
+ const a=document.createElement('a');a.href=objectURL;a.download='trail-crew-'+eventId.slice(0,8)+(includeUnverified?'-repères':'-acces-confirmes')+'.otrw';
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(objectURL),60000);
+ notice(waypoints.length+' régions OwnTracks exportées. Ouvre le fichier .otrw téléchargé avec OwnTracks, vérifie la liste puis confirme l’import. Les réglages de suivi GPS ne sont pas inclus.');
 }
 function assistDistance(a,b){
  const R=6371,p=Math.PI/180,dlat=(b[0]-a[0])*p,dlon=(b[1]-a[1])*p;
