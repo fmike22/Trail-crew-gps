@@ -16,6 +16,7 @@ select,input[type="number"]{font:inherit;border:1px solid #6b8b92;background:#0b
 </style></head>
 <body><main><div class="top"><div><h1>📍 Assistance Ménestrail</h1><small>28 points GPS · de 2 à 56 km</small></div><div class="count" id="counter">0 / 28 validés</div></div>
 <div class="tools"><button id="mode" class="alt" type="button">🚴 VTT</button><button id="share" type="button">🔗 Partager les points validés</button></div>
+<button id="approveAll" type="button" class="alt" style="width:100%;margin-bottom:12px">✅ Valider mes accès routiers déjà enregistrés</button>
 <div id="list"></div>
 <p class="hint">Les coordonnées bleues du GPX ne sont pas forcément des accès routiers. Pour chaque km, choisis et valide un accès autorisé avant d'utiliser Google Maps. Les points sont mémorisés dans ce navigateur. Pour les partager avec les autres, utilise le bouton « Partager ».</p>
 </main>
@@ -95,6 +96,18 @@ $('close').onclick=closeEdit;
 $('save').onclick=()=>{if(!selected)return;const lat=Number($('lat').value),lon=Number($('lon').value);if(!$('lat').value.trim()||!$('lon').value.trim()||!valid({lat,lon})){alert('Coordonnées GPS invalides.');return}if(!$('authorized').checked){alert('Confirme d’abord que cet accès est autorisé et praticable.');return}
  const km=selected.km;saved[km]={lat,lon};persist();closeEdit();render();toast('✅ Km '+km+' validé et sauvegardé')};
 $('delete').onclick=()=>{if(!selected)return;const km=selected.km;if(saved[km]&&!confirm('Effacer l’accès validé km '+km+' ?'))return;delete saved[km];persist();closeEdit();render();toast('Accès km '+km+' effacé')};
+$('approveAll').onclick=()=>{
+ const previous=readLocal(OLD_ACCESS);
+ const eligible=POINTS.filter(p=>!valid(saved[p.km])&&valid(previous[String(p.km)]));
+ const already=POINTS.filter(p=>valid(saved[p.km])).length;
+ if(!eligible.length){
+  alert(already===28?'Les 28 accès routiers sont déjà validés.':'Aucune autre coordonnée d’accès routier n’est enregistrée sur ce téléphone. Il faut définir une destination routière pour chaque point restant : les repères du sentier ne peuvent pas servir d’accès par défaut.');
+  return;
+ }
+ if(!confirm(eligible.length+' accès routiers déjà repérés ont des coordonnées enregistrées. Confirmer que tu les as tous vérifiés sur le terrain, qu’ils sont praticables et que l’assistance y est autorisée ?'))return;
+ for(const p of eligible){const a=previous[String(p.km)];saved[p.km]={lat:Number(a.lat),lon:Number(a.lon)};}
+ persist();render();toast('✅ '+eligible.length+' accès validé(s) et sauvegardé(s).');
+};
 $('mode').onclick=()=>{mode=mode==='bicycling'?'driving':'bicycling';$('mode').textContent=mode==='bicycling'?'🚴 VTT':'🚗 Voiture'};
 $('share').onclick=async()=>{
  const entries=POINTS.filter(p=>valid(saved[p.km])).map(p=>[p.km,Number(saved[p.km].lat),Number(saved[p.km].lon)]);
