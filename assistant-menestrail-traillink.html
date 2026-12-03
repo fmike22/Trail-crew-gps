@@ -55,9 +55,9 @@
 <section class="panel" id="panel-roadbook"><div class="card" id="quickAssistCard">
 <div class="row space"><h2 style="margin:0">📍 Mes points d’assistance</h2><span class="tag">Un appui → Google Maps</span></div>
 <p class="help">Garde TrailLink ouvert pour le suivi des coureurs. Ici, choisis VTT ou voiture, puis touche le point d’assistance que tu veux rejoindre.</p>
-<div class="grid2" style="margin-top:10px"><div><label for="quickAssistMode">Déplacement</label><select id="quickAssistMode"><option value="bicycling">🚴 VTT</option><option value="driving">🚗 Voiture</option></select></div><div><label for="quickAssistFilter">Points à afficher</label><select id="quickAssistFilter"><option value="all">Tous les points</option><option value="approved">Accès confirmés</option></select></div></div>
+<div class="grid2" style="margin-top:10px"><div><label for="quickAssistMode">Déplacement</label><select id="quickAssistMode"><option value="bicycling">🚴 VTT</option><option value="driving">🚗 Voiture</option></select></div><div><label for="quickAssistFilter">Points à afficher</label><select id="quickAssistFilter"><option value="all">Tous les 2 km</option><option value="approved">Accès routiers enregistrés</option></select></div></div>
 <div id="quickAssistList" class="list" style="margin-top:12px"></div>
-<p class="help">🟢 Accès GPS enregistré et assistance confirmée : destination routière. 🟠 Sans confirmation : repère approximatif du parcours, proposé seulement pour reconnaissance après avertissement. Vérifie toujours le règlement et les routes.</p>
+<p class="help">🟢 Coordonnées d’accès routier enregistrées sur cet appareil (autorisation à vérifier). 🟠 Point du GPX approximatif : reconnaissance uniquement, après avertissement. La liste est publique, mais les accès enregistrés sur ton téléphone ne sont pas automatiquement partagés avec les autres.</p>
 </div><details class="card" id="advancedRoadbook"><summary style="cursor:pointer;font-weight:800;font-size:16px">⚙️ Préparer / modifier les accès et le roadbook</summary><div style="padding-top:10px">
 <div class="tl-mini-actions"><button type="button" onclick="tab('points')">📍 Repères tous les 2 km</button><button type="button" onclick="tab('map')">🗺 Parcours GPX</button></div><div class="row space"><h2 style="margin:0">🎒 Roadbook d’assistance</h2><span class="tag">100 % local · gratuit</span></div><p class="help">Inspiré du principe d’un roadbook : horaires en fourchette, matériel par rendez-vous, temps de déplacement et accès GPS. Aucun lien payant ni donnée privée de Ravit.live.</p><div class="notice">Les contrôles LiveTrail ne sont <strong>pas</strong> tous des lieux d'assistance autorisés. Coche « autorisation confirmée » uniquement après vérification du règlement et des accès. Les heures sont des projections simplifiées, non des positions réelles.</div><div class="grid2" style="margin-top:12px"><div><label for="roadMode">Moyen de transport</label><select id="roadMode"><option value="bicycling">🚴 VTT</option><option value="driving">🚗 Voiture</option></select></div><div><label for="roadFilter">Afficher</label><select id="roadFilter"><option value="all">Tous les points</option><option value="future">Après le dernier passage</option><option value="approved">Accès confirmés</option></select></div></div><div class="buttons" style="margin-top:10px"><button class="main" id="roadPrint">🖨 Imprimer le roadbook</button><button class="alt" id="roadExport">📤 Exporter CSV</button></div><div id="roadbookList" class="list" style="margin-top:12px"></div><p class="help">Les notes et les heures de trajet sont enregistrées sur ce navigateur. Un HTML ouvert depuis un autre emplacement peut avoir un stockage distinct : exporte ta sauvegarde avant de changer de fichier.</p></div></details></section>
 <section class="panel" id="panel-team"><div class="card"><div class="row space"><h2 style="margin:0">👥 Mes coureurs</h2><button class="main slim" id="teamAdd">＋ Ajouter</button></div><div id="teamList"></div></div><div id="editCard" class="card hidden"><h2 id="formTitle">Ajouter un coureur</h2><div class="stack"><div><label>Nom et prénom</label><input id="runnerName" maxlength="80" placeholder="Nom Prénom"></div><div><label>Numéro de dossard (facultatif)</label><input id="runnerBib" maxlength="12" inputmode="numeric" placeholder="Ex. 246"></div><div class="grid2"><div><label>Départ</label><input type="time" id="runnerStart" value="06:20"></div><div><label>Objectif de course</label><input type="time" id="runnerTarget" value="07:00"></div></div><div><label>Lien LiveTrack (facultatif)</label><input type="url" id="runnerGps" placeholder="https://..."></div><div class="buttons"><button class="main" id="runnerSave">Enregistrer</button><button class="alt" id="runnerCancel">Annuler</button></div></div></div><div class="card"><h2>💾 Sauvegarde</h2><p class="help">Les données sont mémorisées sur ce navigateur lorsqu'il le permet. Fais une sauvegarde avant le départ.</p><div class="buttons"><button id="exportData" class="alt">Exporter JSON</button><button id="importData" class="alt">Importer JSON</button><input type="file" id="importFile" accept=".json,application/json" class="hidden"></div></div></section>
@@ -135,8 +135,8 @@ for(let p of DATA){let o=document.createElement('option');o.value=p.km;o.textCon
 $('accessKm').value='20';refreshAccessUI();
 $('loadStreetMap').onclick=openRoadMap;
 $('accessKm').onchange=()=>{proposedAccess=null;$('saveAccess').disabled=true;refreshAccessUI();refreshMarkers();if(streetMap){let p=selectedPoint();streetMap.flyTo([p.lat,p.lon],Math.max(streetMap.getZoom(),15))}};
-$('saveAccess').onclick=()=>{if(!proposedAccess)return;let p=selectedPoint();accessPoints[String(p.km)]=proposedAccess;proposedAccess=null;$('saveAccess').disabled=true;saveAccessPoints();refreshAccessUI();refreshMarkers();renderPoints();drawMap();renderHome();notify('Point GPS enregistré au km '+p.km)};
-$('clearAccess').onclick=()=>{let p=selectedPoint();delete accessPoints[String(p.km)];proposedAccess=null;$('saveAccess').disabled=true;saveAccessPoints();refreshAccessUI();refreshMarkers();renderPoints();drawMap();renderHome();notify('Point accès effacé')};
+$('saveAccess').onclick=()=>{if(!proposedAccess)return;let p=selectedPoint();accessPoints[String(p.km)]=proposedAccess;proposedAccess=null;$('saveAccess').disabled=true;saveAccessPoints();refreshAccessUI();refreshMarkers();renderPoints();drawMap();renderHome();quickAssistRender();notify('Point GPS enregistré au km '+p.km)};
+$('clearAccess').onclick=()=>{let p=selectedPoint();delete accessPoints[String(p.km)];proposedAccess=null;$('saveAccess').disabled=true;saveAccessPoints();refreshAccessUI();refreshMarkers();renderPoints();drawMap();renderHome();quickAssistRender();notify('Point accès effacé')};
 $('locateMe').onclick=()=>{if(!navigator.geolocation){notify('Géolocalisation indisponible');return}navigator.geolocation.getCurrentPosition(x=>{if(!streetMap){openRoadMap().then(()=>{if(streetMap)streetMap.flyTo([x.coords.latitude,x.coords.longitude],15)})}else{if(ownLocationLayer)streetMap.removeLayer(ownLocationLayer);ownLocationLayer=L.circleMarker([x.coords.latitude,x.coords.longitude],{radius:8,fillColor:'#1d58fd',color:'#fff',weight:3,fillOpacity:1}).addTo(streetMap);streetMap.flyTo([x.coords.latitude,x.coords.longitude],15)}},()=>notify('Autorise la position dans ton navigateur'),{enableHighAccuracy:true,timeout:12000})};
 const nativeTab=tab;tab=function(t){nativeTab(t);if(t==='map'&&streetMap)setTimeout(()=>streetMap.invalidateSize(),100)};
 // Override previously generated links when access coordinates have been saved.
@@ -304,25 +304,24 @@ function roadDestinationKm(p){let mapped=officialDistanceToAssistant(p.km);retur
 function quickAssistRender(){
  const target=$('quickAssistList');if(!target)return;
  const filter=$('quickAssistFilter')?.value||'all';
- const items=OFFICIAL_POINTS.filter(p=>p.km>0).map(p=>{
-   const e=roadEntry(p.name),km=roadDestinationKm(p),access=accessPoints[String(km)];
+ const items=DATA.filter(p=>p.km>=2&&p.km%2===0).map(p=>{
+   const access=accessPoints[String(p.km)];
    const valid=!!access&&Number.isFinite(+access.lat)&&Number.isFinite(+access.lon)&&Math.abs(+access.lat)<=90&&Math.abs(+access.lon)<=180;
-   return {p,e,km,valid,ready:valid&&!!e.authorized};
- }).filter(x=>filter!=='approved'||x.ready);
- target.innerHTML=items.map(x=>'<button type="button" class="quick-assist-point" data-quickname="'+escapeHTML(x.p.name)+'"><span class="quick-assist-km">km '+x.p.km.toFixed(1).replace('.',',')+'</span><span class="quick-assist-desc"><strong>'+escapeHTML(x.p.name)+'</strong><small>'+(x.ready?'🟢 Accès enregistré · itinéraire Google Maps':x.valid?'🟠 Accès enregistré, autorisation non confirmée':'🟠 Coordonnées du parcours, accès non défini')+'</small></span><span class="quick-assist-arrow">↗</span></button>').join('')||'<p class="notice">Aucun point ne correspond au filtre.</p>';
+   return {p,valid};
+ }).filter(x=>filter!=='approved'||x.valid);
+ target.innerHTML=items.map(x=>'<button type="button" class="quick-assist-point" data-quickkm="'+x.p.km+'"><span class="quick-assist-km">km '+x.p.km+'</span><span class="quick-assist-desc"><strong>Point km '+x.p.km+'</strong><small>'+(x.valid?'🟢 Accès routier enregistré (autorisation à vérifier)':'🟠 Repère GPX · accès routier non défini')+'</small></span><span class="quick-assist-arrow">↗</span></button>').join('')||'<p class="notice">Aucun accès routier enregistré sur cet appareil. Affiche « Tous les 2 km ».</p>';
 }
-function quickAssistNavigate(name){
- const p=OFFICIAL_POINTS.find(x=>x.name===name);if(!p)return;
- const km=roadDestinationKm(p),access=accessPoints[String(km)];
+function quickAssistNavigate(km){
+ const p=DATA.find(x=>x.km===Number(km));if(!p)return;
+ const access=accessPoints[String(p.km)];
  const valid=!!access&&Number.isFinite(+access.lat)&&Number.isFinite(+access.lon)&&Math.abs(+access.lat)<=90&&Math.abs(+access.lon)<=180;
- const entry=roadEntry(p.name),mode=$('quickAssistMode')?.value||'bicycling';
- if(!valid&&!confirm('Attention : aucun accès routier précis enregistré pour « '+p.name+' ». Le point GPS du parcours peut être sur un sentier inaccessible. Ouvrir Google Maps vers ce repère UNIQUEMENT pour reconnaissance ?'))return;
- if(valid&&!entry.authorized&&!confirm('Accès routier enregistré, mais assistance non confirmée à « '+p.name+' ». Ouvrir Google Maps uniquement pour reconnaissance ?'))return;
- const destination=valid?{lat:+access.lat,lon:+access.lon}:DATA.find(x=>x.km===km);
- if(!destination)return;
+ const mode=$('quickAssistMode')?.value||'bicycling';
+ if(!valid&&!confirm('Km '+p.km+' : coordonnées approximatives sur le sentier, pas un accès routier autorisé. Ouvrir Google Maps vers ce repère uniquement pour reconnaissance ?'))return;
+ if(valid&&!confirm('Km '+p.km+' : accès GPS enregistré sur cet appareil. As-tu vérifié que la voie est praticable et que l’assistance y est autorisée ? OK = ouvrir Google Maps.'))return;
+ const destination=valid?{lat:+access.lat,lon:+access.lon}:p;
  window.location.href=href(destination,mode);
 }
-$('quickAssistList').addEventListener('click',e=>{const b=e.target.closest('button[data-quickname]');if(b)quickAssistNavigate(b.dataset.quickname)});
+$('quickAssistList').addEventListener('click',e=>{const b=e.target.closest('button[data-quickkm]');if(b)quickAssistNavigate(Number(b.dataset.quickkm))});
 $('quickAssistFilter').addEventListener('change',quickAssistRender);
 $('quickAssistMode').addEventListener('change',()=>{$('roadMode').value=$('quickAssistMode').value;});
 function roadRender(){quickAssistRender();let target=$('roadbookList');if(!target)return;let r=cur(),lastKm=Number(last(r).km);let filter=$('roadFilter').value;
