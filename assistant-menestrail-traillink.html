@@ -15,7 +15,8 @@ select,input[type="number"]{font:inherit;border:1px solid #6b8b92;background:#0b
 @media(min-width:650px){.actions button{font-size:14px}}@media print{.tools,.actions,#editor{display:none!important}}
 .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:8;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:9px max(8px,env(safe-area-inset-right)) calc(9px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:#0b1c27;box-shadow:0 -4px 20px #0007;border-top:1px solid #355565}.bottom-nav a{min-height:56px;padding:6px 3px;text-align:center;font-size:12px;line-height:1.2;border:1px solid #51717b;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:9px;background:#264358;color:#fff;text-decoration:none;font-size:16px;font-weight:800}.bottom-nav a.active{background:#57e4bb;color:#082f28;border-color:#57e4bb}main{padding-bottom:calc(125px + env(safe-area-inset-bottom))}@media print{.bottom-nav{display:none!important}}
 .traillink-live{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:54px;padding:12px;border-radius:12px;background:#215b66;border:1px solid #61adb0;color:#fff;text-decoration:none;font-size:16px;font-weight:800}.traillink-live span{font-size:21px;color:#57e4bb}.gpx-section{margin-top:8px}.leaflet-container{z-index:0;color:#142734}.leaflet-popup-content button{display:block;width:100%;margin-top:7px;min-height:42px;font-size:12px}.leaflet-popup-content{min-width:160px}.gpx-legend{font-size:12px}
-.passage-forecast{margin-top:11px;padding:9px 10px;background:#102936;border:1px solid #355565;border-radius:10px}.passage-heading{font-size:11px;font-weight:700;color:#bad0d8;margin-bottom:5px}.passage-person{display:flex;align-items:center;justify-content:space-between;font-size:13px;padding:3px 0}.passage-person strong{color:#d8fff2}.chrono-marker{display:block;color:#ffdd9a;font-size:12px;font-weight:700;margin-top:5px}.card:has(.chrono-marker){border-color:#be9650;border-width:2px}.chronos{background:#173242;border:1px solid #6d858d;border-radius:12px;padding:12px;margin:8px 0 13px}.chronos summary{font-weight:750;cursor:pointer}.chrono-item{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid #355565;font-size:13px}.chrono-item:last-child{border:0}.chrono-item span{font-size:12px;color:#bad0d8;text-align:right}.chrono-items{margin-top:8px}</style></head>
+.passage-forecast{margin-top:11px;padding:9px 10px;background:#102936;border:1px solid #355565;border-radius:10px}.passage-heading{font-size:11px;font-weight:700;color:#bad0d8;margin-bottom:5px}.passage-person{display:flex;align-items:center;justify-content:space-between;font-size:13px;padding:3px 0}.passage-person strong{color:#d8fff2}.chrono-marker{display:block;color:#ffdd9a;font-size:12px;font-weight:700;margin-top:5px}.card:has(.chrono-marker){border-color:#be9650;border-width:2px}.chronos{background:#173242;border:1px solid #6d858d;border-radius:12px;padding:12px;margin:8px 0 13px}.chronos summary{font-weight:750;cursor:pointer}.chrono-item{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid #355565;font-size:13px}.chrono-item:last-child{border:0}.chrono-item span{font-size:12px;color:#bad0d8;text-align:right}.chrono-items{margin-top:8px}
+.next-panel{border:1px solid #3b8c77;border-radius:14px;background:#153a3c;padding:14px;margin:14px 0}.next-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.next-top h2{margin:3px 0 5px;font-size:27px}.next-top strong{color:#57e4bb;font-size:12px}.next-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 8px}.next-actions button{font-size:13px;padding:8px 5px}.visited-card{opacity:.79}.visited-state{font-size:12px;color:#8ef0c8;font-weight:700;margin-top:8px}.visited-toggle{width:100%;font-size:12px;margin-top:6px;min-height:38px}.distance-note{font-size:12px;color:#acd0ed;margin-top:6px}</style></head>
 <body><main id="assistance"><div class="top"><div><h1>📍 Assistance Ménestrail</h1><small>28 points GPS · de 2 à 56 km</small></div><div class="count" id="counter">0 / 28 validés</div></div>
 <a class="traillink-live" href="https://script.google.com/macros/s/AKfycbwe7J_WuXC3GtKRZHBnR70wLKlrXrCbLvQ7SWIBsmWJh0VQ-ffJ47AkQdTEx3jafOSWhg/exec" aria-label="Ouvrir TrailLink Live, retour par le bouton Retour du téléphone">📡 Ouvrir TrailLink Live <span>↗</span></a>
 <p class="hint" style="margin-top:5px;margin-bottom:14px">Pour revenir depuis TrailLink ou le suivi officiel, utilise <strong>Retour</strong> sur ton téléphone. Sur le suivi officiel, recherche tes coureurs par nom ou dossard : les favoris « Mes coureurs » ne sont pas automatiquement communs à tous.</p>
@@ -24,12 +25,19 @@ select,input[type="number"]{font:inherit;border:1px solid #6b8b92;background:#0b
 
 
 <details class="chronos"><summary>⏱ Repères de course / chronométrage · 10 lieux</summary><p class="hint">Kilométrages de la capture fournie. Le premier point chrono indiqué est le km 10,5, et non le km 12. Les autres lieux ne sont pas tous confirmés comme points de chronométrage.</p><div class="chrono-items"><div class="chrono-item"><strong>Km 0 · Départ — Moncontour</strong><span>Départ</span></div><div class="chrono-item"><strong>Km 10,5 · Mt Bel Air</strong><span>Premier passage chrono (selon la capture)</span></div><div class="chrono-item"><strong>Km 20,8 · Noé Méhard</strong><span>Point de passage</span></div><div class="chrono-item"><strong>Km 23,1 · Gymnase</strong><span>Ravitaillement 1 · barrière horaire</span></div><div class="chrono-item"><strong>Km 30,7 · Fétabry</strong><span>Ravitaillement 2 · zone d’assistance</span></div><div class="chrono-item"><strong>Km 41,5 · Brousse 1</strong><span>Ravitaillement 3</span></div><div class="chrono-item"><strong>Km 46,1 · Brousse 2</strong><span>Second passage · barrière horaire</span></div><div class="chrono-item"><strong>Km 54,5 · Moncontour</strong><span>Point de passage</span></div><div class="chrono-item"><strong>Km 56,3 · Pti Tertre</strong><span>Dernière montée</span></div><div class="chrono-item"><strong>Km 56,9 · Arrivée — Moncontour</strong><span>Arrivée</span></div></div></details>
+<section class="next-panel" aria-label="Prochain point d'assistance">
+<div class="next-top"><div><small>PROCHAIN POINT À REJOINDRE</small><h2 id="nextTitle">Km 2</h2><span id="nextHours" class="hint">Prévision des trois coureurs</span></div><div><strong id="nextCount">0/28 effectués</strong></div></div>
+<div class="next-actions"><button type="button" class="main" id="nextNavigate">↗ Rejoindre ce point</button><button type="button" class="alt" id="nextDone">✓ Point effectué</button></div>
+<small>Les points effectués sont mémorisés seulement sur ton téléphone.</small>
+</section>
 <h2 id="listTitle" style="font-size:17px;margin:17px 0 7px">📍 Mes 28 points GPS</h2>
 <div id="list"></div>
 <section id="gpxSection" class="card gpx-section" aria-label="Carte du parcours GPX">
 <div class="row"><strong>🗺 Parcours GPX et accès validés</strong><small id="gpxStatus">Carte à charger</small></div>
 <div id="gpxMap" role="application" aria-label="Carte du parcours et des points d'assistance" style="height:370px;max-height:52vh;background:#203d49;border-radius:10px;margin-top:10px"></div>
 <p class="hint">🟢 Accès routier validé : toucher le marqueur pour rejoindre. 🟠 Repère du parcours : accès non validé, navigation désactivée.</p>
+<button type="button" class="alt" id="locateMe" style="width:100%;margin-bottom:8px">◎ Afficher ma position GPS sur la carte</button>
+<p id="locationStatus" class="hint" aria-live="polite">Position non demandée. Autorisation GPS nécessaire.</p>
 <button type="button" class="alt" id="goToList" style="width:100%">📍 Modifier / valider un point dans la liste</button>
 </section>
 <p class="hint">Les repères du GPX ne garantissent pas un accès routier. Valide les coordonnées routières avant d’utiliser Google Maps. Les 28 accès routiers verts de référence sont déjà inclus pour tous dans cette page. Les modifications que tu fais ensuite sur ton appareil restent locales.</p>
@@ -51,33 +59,29 @@ const ROMAIN_PREVISION={"2":"06:36","4":"06:51","6":"07:07","8":"07:22","10":"07
 const GURVAN_PREVISION={"2":"06:35","4":"06:50","6":"07:05","8":"07:20","10":"07:35","12":"07:50","14":"08:05","16":"08:20","18":"08:35","20":"08:50","22":"09:05","24":"09:20","26":"09:35","28":"09:50","30":"10:05","32":"10:20","34":"10:35","36":"10:50","38":"11:05","40":"11:20","42":"11:35","44":"11:50","46":"12:05","48":"12:20","50":"12:35","52":"12:50","54":"13:05","56":"13:20"};
 const PUBLIC_ACCESS={"2":{"lat":48.359717,"lon":-2.630539},"4":{"lat":48.354111,"lon":-2.617258},"6":{"lat":48.34961,"lon":-2.602946},"8":{"lat":48.338455,"lon":-2.592632},"10":{"lat":48.334716,"lon":-2.573583},"12":{"lat":48.324906,"lon":-2.582162},"14":{"lat":48.332541,"lon":-2.590421},"16":{"lat":48.335295,"lon":-2.60514},"18":{"lat":48.330622,"lon":-2.608042},"20":{"lat":48.335774,"lon":-2.628343},"22":{"lat":48.342459,"lon":-2.623994},"24":{"lat":48.354842,"lon":-2.633689},"26":{"lat":48.358452,"lon":-2.638559},"28":{"lat":48.369575,"lon":-2.65031},"30":{"lat":48.38138,"lon":-2.654162},"32":{"lat":48.376548,"lon":-2.656711},"34":{"lat":48.362049,"lon":-2.662276},"36":{"lat":48.359337,"lon":-2.678577},"38":{"lat":48.36958,"lon":-2.667508},"40":{"lat":48.367694,"lon":-2.675363},"42":{"lat":48.364562,"lon":-2.68477},"44":{"lat":48.363888,"lon":-2.700392},"46":{"lat":48.366082,"lon":-2.68672},"48":{"lat":48.375557,"lon":-2.670845},"50":{"lat":48.3701,"lon":-2.666517},"52":{"lat":48.35875,"lon":-2.63866},"54":{"lat":48.358999,"lon":-2.634295},"56":{"lat":48.353691,"lon":-2.636129}};
 const KEY='menestrail2026_access_validation_simple_v1';
+const VISITED_KEY='menestrail2026_visited_local_v1';
 const OLD_ACCESS='menestrail2026_access_v1';
 const OLD_APPROVAL='menestrail2026_access_approvals_v1';
 let saved={};let selected=null, map=null,marker=null;let mode='bicycling';
 const $=id=>document.getElementById(id);
 function valid(a){return a&&Number.isFinite(Number(a.lat))&&Number.isFinite(Number(a.lon))&&Math.abs(Number(a.lat))<=90&&Math.abs(Number(a.lon))<=180}
 function readLocal(key){try{return JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{return {}}}
-saved={...PUBLIC_ACCESS,...Object.fromEntries(Object.entries(readLocal(KEY)).filter(([km,p])=>Object.prototype.hasOwnProperty.call(PUBLIC_ACCESS,km)&&valid(p)))};
-if(!Object.keys(saved).length){let a=readLocal(OLD_ACCESS),b=readLocal(OLD_APPROVAL);for(const p of POINTS){let x=a[String(p.km)],v=b[String(p.km)];if(valid(x)&&valid(v)&&Number(x.lat)===Number(v.lat)&&Number(x.lon)===Number(v.lon))saved[p.km]={lat:Number(x.lat),lon:Number(x.lon)};}}
-try{
- const token=new URLSearchParams(location.search).get('acces');
- if(token){
-  if(token.length>6000)throw Error('Lien trop long');
-  const obj=JSON.parse(atob(token.replace(/-/g,'+').replace(/_/g,'/')));
-  if(!Array.isArray(obj)||obj.length>28)throw Error('Lien incorrect');
-  for(const entry of obj){if(!Array.isArray(entry)||entry.length!==3)continue;
-   const [km,lat,lon]=entry.map(Number);
-   if(POINTS.some(p=>p.km===km)&&valid({lat,lon}))saved[km]={lat,lon};
-  }
- }
-}catch(e){console.warn('Impossible de lire le lien de partage',e)}
+// Les 28 coordonnées publiées constituent la référence commune ; les anciennes corrections locales ne la remplacent plus à l'ouverture.
+saved={...PUBLIC_ACCESS};
+let visited=readLocal(VISITED_KEY),myPosition=null,positionMarker=null,positionAccuracy=null;
+
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){toast('Sauvegarde locale indisponible sur cet appareil')}}
+function persistVisited(){try{localStorage.setItem(VISITED_KEY,JSON.stringify(visited))}catch(e){toast('Enregistrement des étapes indisponible')}}
+function nextPoint(){return POINTS.find(p=>!visited[p.km])||null}
+function visitedToggle(km){visited[km]=!visited[km];persistVisited();render()}
+function distanceKm(a,b){const rad=Math.PI/180,dlat=(b.lat-a.lat)*rad,dlon=(b.lon-a.lon)*rad,t=Math.sin(dlat/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dlon/2)**2;return 12742*Math.asin(Math.min(1,Math.sqrt(t)))}
+function updateNext(){const p=nextPoint(),count=POINTS.filter(p=>visited[p.km]).length;$('nextCount').textContent=count+'/28 effectués';$('nextTitle').textContent=p?'Km '+p.km:'28 points effectués';$('nextHours').textContent=p?'Gurvan · Tom · Romain : ≈ '+ROMAIN_PREVISION[p.km]:'Tous les points sont marqués effectués';$('nextNavigate').disabled=!p;$('nextDone').disabled=!p;if(p){$('nextNavigate').onclick=()=>navigate(p.km);$('nextDone').onclick=()=>visitedToggle(p.km)}}
 function toast(msg){$('toast').textContent=msg;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2800)}
 function render(){
  $('counter').textContent=POINTS.filter(p=>valid(saved[p.km])).length+' / '+POINTS.length+' validés';
  $('list').replaceChildren();
  for(const p of POINTS){
-  const done=valid(saved[p.km]),el=document.createElement('article');el.className='card'+(done?' ready':'');
+  const done=valid(saved[p.km]),el=document.createElement('article');el.id='pointKm'+p.km;el.className='card'+(done?' ready':'')+(visited[p.km]?' visited-card':'');
   const row=document.createElement('div');row.className='row';
   const km=document.createElement('div');km.className='km';km.textContent='Km '+p.km;
   const info=document.createElement('div');info.className='info';
@@ -95,12 +99,17 @@ function render(){
   const time=document.createElement('strong');time.textContent=person.time;
   item.append(name,time);schedule.append(item);
  }
- actions.append(edit,go);el.append(row,schedule,actions);$('list').append(el);
+ actions.append(edit,go);el.append(row,schedule,actions);
+ const doneBtn=document.createElement('button');doneBtn.type='button';doneBtn.className='alt visited-toggle';doneBtn.textContent=visited[p.km]?'✓ Effectué — annuler':'○ Marquer ce point effectué';doneBtn.onclick=()=>visitedToggle(p.km);
+ el.append(doneBtn);
+ if(myPosition){const distance=document.createElement('div');distance.className='distance-note';distance.textContent='◎ À '+distanceKm(myPosition,saved[p.km]).toFixed(1)+' km à vol d’oiseau (pas la distance par la route)';el.append(distance);}
+ $('list').append(el);
  }
- if(routeMap)drawRouteMarkers();
+ if(routeMap)drawRouteMarkers();updateNext();
 }
 
 let routeMap=null,routeLine=null,routeMarkerGroup=null,leafletReady=null;
+function drawMyPosition(){if(!routeMap||!window.L||!myPosition)return;if(positionMarker){routeMap.removeLayer(positionMarker);positionMarker=null}if(positionAccuracy){routeMap.removeLayer(positionAccuracy);positionAccuracy=null}positionMarker=L.circleMarker([myPosition.lat,myPosition.lon],{radius:9,color:'#fff',weight:3,fillColor:'#2176e5',fillOpacity:1}).addTo(routeMap).bindPopup('◎ Ma position GPS');if(myPosition.accuracy)positionAccuracy=L.circle([myPosition.lat,myPosition.lon],{radius:myPosition.accuracy,color:'#2176e5',weight:1,fillOpacity:.05}).addTo(routeMap)}
 function ensureLeaflet(){
  if(window.L)return Promise.resolve();
  if(leafletReady)return leafletReady;
@@ -147,9 +156,19 @@ async function showGpxMap(){
    routeLine=L.polyline(ROUTE_LATLON,{color:'#d84138',weight:4,opacity:.85}).addTo(routeMap);
    routeMap.fitBounds(routeLine.getBounds(),{padding:[22,22]});
   }
-  routeMap.invalidateSize();drawRouteMarkers();
+  routeMap.invalidateSize();drawRouteMarkers();drawMyPosition();
  }catch(e){$('gpxStatus').textContent='Carte indisponible';toast(e.message||'La carte nécessite Internet')}
 }
+$('locateMe').onclick=()=>{
+ const status=$('locationStatus');
+ if(!navigator.geolocation){status.textContent='GPS non disponible dans ce navigateur';return}
+ status.textContent='Demande de position GPS…';
+ navigator.geolocation.getCurrentPosition(pos=>{
+  myPosition={lat:pos.coords.latitude,lon:pos.coords.longitude,accuracy:pos.coords.accuracy};
+  status.textContent='◎ Position obtenue (précision annoncée ± '+Math.round(pos.coords.accuracy)+' m). La position n’est pas envoyée à notre application.';
+  render();showGpxMap().then(()=>{drawMyPosition();if(routeMap)routeMap.setView([myPosition.lat,myPosition.lon],14)});
+ },err=>{status.textContent=err.code===1?'Localisation refusée : autorise la position dans le navigateur.':'Position GPS indisponible : vérifie la localisation et le réseau.'},{enableHighAccuracy:true,timeout:14000,maximumAge:15000});
+};
 $('showGpx').addEventListener('click',e=>{e.preventDefault();showGpxMap()});
 $('goToList').onclick=()=>$('listTitle').scrollIntoView({behavior:'smooth',block:'start'});
 function navigate(km){const a=saved[km];if(!valid(a)){toast('Valide l’accès du km '+km+' pour pouvoir le rejoindre');return;}location.href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(a.lat+','+a.lon)+'&travelmode='+mode;}
@@ -176,8 +195,8 @@ $('lat').addEventListener('change',()=>{if(valid({lat:Number($('lat').value),lon
 $('lon').addEventListener('change',()=>{if(valid({lat:Number($('lat').value),lon:Number($('lon').value)})){setPin(Number($('lat').value),Number($('lon').value))}$('authorized').checked=false});
 $('close').onclick=closeEdit;
 $('save').onclick=()=>{if(!selected)return;const lat=Number($('lat').value),lon=Number($('lon').value);if(!$('lat').value.trim()||!$('lon').value.trim()||!valid({lat,lon})){alert('Coordonnées GPS invalides.');return}if(!$('authorized').checked){alert('Confirme d’abord que cet accès est autorisé et praticable.');return}
- const km=selected.km;saved[km]={lat,lon};persist();closeEdit();render();toast('✅ Km '+km+' validé et sauvegardé')};
-$('delete').onclick=()=>{if(!selected)return;const km=selected.km;if(saved[km]&&!confirm('Effacer l’accès validé km '+km+' ?'))return;delete saved[km];persist();closeEdit();render();toast('Accès km '+km+' effacé')};
+ const km=selected.km;saved[km]={lat,lon};persist();closeEdit();render();toast('✅ Km '+km+' modifié sur cet appareil seulement. La référence publique reste inchangée.')};
+$('delete').onclick=()=>{if(!selected)return;const km=selected.km;if(saved[km]&&!confirm('Effacer l’accès validé km '+km+' ?'))return;delete saved[km];persist();closeEdit();render();toast('Accès local effacé. La référence verte publique sera restaurée au prochain chargement.')};
 function selectNavigationMode(next){
  mode=next;
  $('mode').className=mode==='bicycling'?'main':'alt';
