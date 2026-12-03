@@ -336,7 +336,7 @@ function shareValidatedAccess(){
  const rows=DATA.filter(p=>p.km>=2&&p.km%2===0&&isValidatedAccess(p.km)).map(p=>{const a=accessPoints[String(p.km)];return [p.km,Number(a.lat),Number(a.lon)];});
  const status=$('shareAccessStatus');
  if(!rows.length){status.textContent='Valide au moins un accès routier avant de créer le lien.';return;}
- const encoded=btoa(JSON.stringify(rows)).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
+ const encoded=btoa(JSON.stringify(rows)).split('+').join('-').split('/').join('_').replace(/=+$/,'');
  const url=new URL(location.href);url.searchParams.set('acces',encoded);url.hash='';
  const link=url.toString();
  const manual=()=>{prompt('Copie ce lien pour les accompagnateurs :',link);status.textContent=rows.length+' accès inclus dans le lien. Transmets-le seulement aux accompagnateurs.';};
