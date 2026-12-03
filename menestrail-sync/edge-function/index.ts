@@ -1,37 +1,24 @@
 // Edge Function "menestrail-passages" pour le projet Ménestrail UNIQUEMENT.
-// Préparer le secret MENESTRAIL_EDITOR_TOKEN dans Edge Functions > Secrets.
-// Ne jamais écrire le secret ici, ni partager une clé service_role.
+// Mode collaboratif libre explicitement choisi : toute personne connaissant le lien public peut modifier les passages.
+// La clé service_role reste uniquement disponible dans l'environnement serveur Supabase.
 const ORIGIN = "https://fmike22.github.io";
 const headers = {
   "Access-Control-Allow-Origin": ORIGIN,
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "content-type, x-menestrail-token, apikey, authorization",
+  "Access-Control-Allow-Headers": "content-type, apikey, authorization",
   "Content-Type": "application/json; charset=utf-8",
   "Vary": "Origin",
 };
 const reply = (status: number, data: unknown) =>
   new Response(JSON.stringify(data), { status, headers });
 
-async function tokenMatches(received: string, expected: string): Promise<boolean> {
-  const digest = async (value: string) =>
-    new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
-  const [a, b] = await Promise.all([digest(received), digest(expected)]);
-  let difference = 0;
-  for (let i = 0; i < a.length; i++) difference |= a[i] ^ b[i];
-  return difference === 0;
-}
-
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   if (origin && origin !== ORIGIN) return reply(403, { error: "Origine interdite" });
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
   if (req.method !== "POST") return reply(405, { error: "Méthode interdite" });
-  const expected = Deno.env.get("MENESTRAIL_EDITOR_TOKEN") || "";
-  const supplied = req.headers.get("x-menestrail-token") || "";
-  if (expected.length < 32 || supplied.length < 32 ||
-      !(await tokenMatches(supplied, expected))) {
-    return reply(403, { error: "Autorisation accompagnateur requise" });
-  }
+  const length = Number(req.headers.get("content-length") || 0);
+  if (length > 2048) return reply(413, { error: "Requête trop volumineuse" });
   let body: Record<string, unknown>;
   try {
     body = await req.json();
