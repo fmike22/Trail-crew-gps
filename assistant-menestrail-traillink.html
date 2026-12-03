@@ -93,7 +93,7 @@ $('lat').addEventListener('change',()=>{if(valid({lat:Number($('lat').value),lon
 $('lon').addEventListener('change',()=>{if(valid({lat:Number($('lat').value),lon:Number($('lon').value)})){setPin(Number($('lat').value),Number($('lon').value))}$('authorized').checked=false});
 $('close').onclick=closeEdit;
 $('save').onclick=()=>{if(!selected)return;const lat=Number($('lat').value),lon=Number($('lon').value);if(!$('lat').value.trim()||!$('lon').value.trim()||!valid({lat,lon})){alert('Coordonnées GPS invalides.');return}if(!$('authorized').checked){alert('Confirme d’abord que cet accès est autorisé et praticable.');return}
- saved[selected.km]={lat,lon};persist();closeEdit();render();toast('✅ Km '+selected.km+' validé et sauvegardé')};
+ const km=selected.km;saved[km]={lat,lon};persist();closeEdit();render();toast('✅ Km '+km+' validé et sauvegardé')};
 $('delete').onclick=()=>{if(!selected)return;const km=selected.km;if(saved[km]&&!confirm('Effacer l’accès validé km '+km+' ?'))return;delete saved[km];persist();closeEdit();render();toast('Accès km '+km+' effacé')};
 $('mode').onclick=()=>{mode=mode==='bicycling'?'driving':'bicycling';$('mode').textContent=mode==='bicycling'?'🚴 VTT':'🚗 Voiture'};
 $('share').onclick=async()=>{
