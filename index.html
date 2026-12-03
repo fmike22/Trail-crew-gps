@@ -30,6 +30,17 @@
  </div>
  <p class="notice">Les repères non confirmés sont sur le sentier et ne doivent pas servir de destination routière. OwnTracks les traite comme des zones GPS, ce qui peut générer des événements d'entrée/sortie. Teste d'abord quelques points.</p>
 </div>
+<div class="box" style="border:1px solid #d5e5dc;margin-top:12px">
+ <b>🗺 Points pour TrailLink / applications GPS</b>
+ <p class="sub">Télécharger les points du roadbook dans un format standard. L'import dans ton TrailLink Google Apps Script reste à vérifier : ce bouton ne modifie pas sa carte.</p>
+ <div class="gps-actions">
+  <button type="button" class="alt" onclick="assistExportStandard('gpx',false)">⬇ Accès confirmés GPX</button>
+  <button type="button" class="alt" onclick="assistExportStandard('gpx',true)">⬇ Tous les repères GPX</button>
+  <button type="button" class="alt" onclick="assistExportStandard('kml',false)">⬇ Accès confirmés KML</button>
+  <button type="button" class="alt" onclick="assistExportStandard('kml',true)">⬇ Tous les repères KML</button>
+ </div>
+ <p class="notice">Les points GPX non confirmés sont sur le sentier et non des lieux d'assistance routiers. N'importe ces points que si TrailLink autorise un fichier de points GPS.</p>
+</div>
 <div class="gps-actions"><button type="button" onclick="assistGenerateEvery2km()">📍 Générer les repères tous les 2 km</button></div>
 <p class="sub">Crée des points provisoires au km 2, 4, 6, etc., jusqu'au dernier kilomètre pair du parcours. Les points existants sont conservés. Chaque nouvel emplacement doit être vérifié avant d'y organiser l'assistance.</p>
 <div id="assistRouteMap" style="height:300px;display:none;border-radius:12px;margin:12px 0"></div>
@@ -198,6 +209,44 @@ async function assistJoinTeam(){
   notice('Tu as rejoint l’équipe : '+r.event.title+'. Le roadbook apparaît dans ta liste.');
   await dashboard();
  }catch(e){notice('Accès assistant impossible : '+e.message,true);}
+}
+function assistExportStandard(format,includeUnverified){
+ if(!eventId)return notice('Ouvre une course avant l’export.',true);
+ const points=Array.isArray(assistData.points)?assistData.points:[];
+ const eligible=points.map(p=>{
+  const access=Array.isArray(p.access)&&p.access.length===2&&p.access.every(Number.isFinite)?p.access:null;
+  if(p.authorized&&access)return {p,coords:access,confirmed:true};
+  if(!includeUnverified)return null;
+  const route=assistPointCoord(p.km);
+  return route?{p,coords:route,confirmed:false}:null;
+ }).filter(Boolean);
+ if(!eligible.length){
+  notice(includeUnverified?'Aucun point avec coordonnées. Importe le GPX puis génère les points tous les 2 km.':'Aucun accès routier confirmé dans le roadbook.',true);
+  return;
+ }
+ if(eligible.length>250){notice('Export limité à 250 repères.',true);return;}
+ const escapeXml=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+ if(includeUnverified&&!confirm('Exporter '+eligible.length+' points (dont les repères de sentier non autorisés pour l’assistance) ?'))return;
+ const placemarks=eligible.map(({p,coords,confirmed})=>{
+  const name=escapeXml(p.name||('Km '+p.km));
+  const desc=escapeXml((confirmed?'Accès déclaré autorisé':'Repère GPX : assistance non confirmée')+' · Km '+p.km+(p.notes?' · '+p.notes:''));
+  const [lat,lon]=coords;
+  return {name,desc,lat,lon};
+ });
+ let content,mime;
+ if(format==='gpx'){
+  mime='application/gpx+xml';
+  content='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Trail Crew GPS" xmlns="http://www.topografix.com/GPX/1/1">\n'+
+   placemarks.map(x=>'<wpt lat="'+x.lat+'" lon="'+x.lon+'"><name>'+x.name+'</name><desc>'+x.desc+'</desc></wpt>').join('\n')+'\n</gpx>';
+ }else if(format==='kml'){
+  mime='application/vnd.google-earth.kml+xml';
+  content='<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Points d’assistance Trail Crew</name>\n'+
+   placemarks.map(x=>'<Placemark><name>'+x.name+'</name><description>'+x.desc+'</description><Point><coordinates>'+x.lon+','+x.lat+',0</coordinates></Point></Placemark>').join('\n')+'</Document></kml>';
+ }else return;
+ const objectUrl=URL.createObjectURL(new Blob([content],{type:mime}));
+ const a=document.createElement('a');a.href=objectUrl;a.download='trail-crew-'+eventId.slice(0,8)+(includeUnverified?'-repères':'-acces-confirmes')+'.'+format;
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);
+ notice(eligible.length+' points exportés au format '+format.toUpperCase()+'. Import dans TrailLink à tester si son créateur a prévu cette fonction.');
 }
 function assistExportOwnTracks(includeUnverified){
  if(!eventId)return notice('Ouvre une course avant l’export.',true);
