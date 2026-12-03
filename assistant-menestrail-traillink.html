@@ -59,7 +59,8 @@
 <p class="help">Garde TrailLink ouvert pour le suivi des coureurs. Ici, choisis VTT ou voiture, puis touche le point d’assistance que tu veux rejoindre.</p>
 <div class="grid2" style="margin-top:10px"><div><label for="quickAssistMode">Déplacement</label><select id="quickAssistMode"><option value="bicycling">🚴 VTT</option><option value="driving">🚗 Voiture</option></select></div><div><label for="quickAssistFilter">Points à afficher</label><select id="quickAssistFilter"><option value="all">Tous les 2 km</option><option value="approved">Accès validés</option></select></div></div>
 <div id="quickAssistList" class="list" style="margin-top:12px"></div>
-<p class="help">🟢 Accès validé par toi et itinéraire Google Maps disponible. 🔴/🟠 Accès non validé : navigation bloquée jusqu'à confirmation. Les validations restent enregistrées uniquement sur ce téléphone, elles ne sont pas partagées automatiquement par le lien public.</p>
+<div class="access-status" style="margin-top:12px"><strong>🔗 Partager mes accès validés</strong><p class="help">Après avoir validé tes points, copie ce lien et envoie-le aux accompagnateurs : ils verront les mêmes destinations dans Google Maps.</p><button class="main" type="button" id="shareValidatedAccess" style="width:100%">📋 Copier le lien avec mes accès validés</button><p class="help" id="shareAccessStatus">Le lien public de base affiche les 28 repères. Seul le lien généré ici transmet les accès vérifiés.</p></div>
+<p class="help">🟢 Accès validé par toi et itinéraire Google Maps disponible. 🔴/🟠 Accès non validé : navigation bloquée jusqu'à confirmation. Les validations enregistrées sur ce téléphone peuvent être transmises avec le bouton « Copier le lien avec mes accès validés » ci-dessous. Le lien normal ne partage pas tes réglages.</p>
 </div><details class="card" id="advancedRoadbook"><summary style="cursor:pointer;font-weight:800;font-size:16px">⚙️ Préparer / modifier les accès et le roadbook</summary><div style="padding-top:10px">
 <div class="tl-mini-actions"><button type="button" onclick="tab('points')">📍 Repères tous les 2 km</button><button type="button" onclick="tab('map')">🗺 Parcours GPX</button></div><div class="row space"><h2 style="margin:0">🎒 Roadbook d’assistance</h2><span class="tag">100 % local · gratuit</span></div><p class="help">Inspiré du principe d’un roadbook : horaires en fourchette, matériel par rendez-vous, temps de déplacement et accès GPS. Aucun lien payant ni donnée privée de Ravit.live.</p><div class="notice">Les contrôles LiveTrail ne sont <strong>pas</strong> tous des lieux d'assistance autorisés. Coche « autorisation confirmée » uniquement après vérification du règlement et des accès. Les heures sont des projections simplifiées, non des positions réelles.</div><div class="grid2" style="margin-top:12px"><div><label for="roadMode">Moyen de transport</label><select id="roadMode"><option value="bicycling">🚴 VTT</option><option value="driving">🚗 Voiture</option></select></div><div><label for="roadFilter">Afficher</label><select id="roadFilter"><option value="all">Tous les points</option><option value="future">Après le dernier passage</option><option value="approved">Accès confirmés</option></select></div></div><div class="buttons" style="margin-top:10px"><button class="main" id="roadPrint">🖨 Imprimer le roadbook</button><button class="alt" id="roadExport">📤 Exporter CSV</button></div><div id="roadbookList" class="list" style="margin-top:12px"></div><p class="help">Les notes et les heures de trajet sont enregistrées sur ce navigateur. Un HTML ouvert depuis un autre emplacement peut avoir un stockage distinct : exporte ta sauvegarde avant de changer de fichier.</p></div></details></section>
 <section class="panel" id="panel-team"><div class="card"><div class="row space"><h2 style="margin:0">👥 Mes coureurs</h2><button class="main slim" id="teamAdd">＋ Ajouter</button></div><div id="teamList"></div></div><div id="editCard" class="card hidden"><h2 id="formTitle">Ajouter un coureur</h2><div class="stack"><div><label>Nom et prénom</label><input id="runnerName" maxlength="80" placeholder="Nom Prénom"></div><div><label>Numéro de dossard (facultatif)</label><input id="runnerBib" maxlength="12" inputmode="numeric" placeholder="Ex. 246"></div><div class="grid2"><div><label>Départ</label><input type="time" id="runnerStart" value="06:20"></div><div><label>Objectif de course</label><input type="time" id="runnerTarget" value="07:00"></div></div><div><label>Lien LiveTrack (facultatif)</label><input type="url" id="runnerGps" placeholder="https://..."></div><div class="buttons"><button class="main" id="runnerSave">Enregistrer</button><button class="alt" id="runnerCancel">Annuler</button></div></div></div><div class="card"><h2>💾 Sauvegarde</h2><p class="help">Les données sont mémorisées sur ce navigateur lorsqu'il le permet. Fais une sauvegarde avant le départ.</p><div class="buttons"><button id="exportData" class="alt">Exporter JSON</button><button id="importData" class="alt">Importer JSON</button><input type="file" id="importFile" accept=".json,application/json" class="hidden"></div></div></section>
@@ -92,6 +93,23 @@ function isValidatedAccess(km){const a=accessPoints[String(km)],v=accessApproval
 function resetApproval(km){delete accessApprovals[String(km)];saveAccessApprovals();}
 let accessPoints={},proposedAccess=null,streetMap=null,routeLayer=null,kmLayer=null,selectedLayer=null,accessLayer=null,ownLocationLayer=null;
 try {accessPoints=JSON.parse(localStorage.getItem(ACCESS_KEY)||'{}')||{}} catch(e){accessPoints={}}
+(function loadSharedApprovedAccess(){
+ const encoded=new URLSearchParams(location.search).get('acces');
+ if(!encoded)return;
+ try{
+  if(encoded.length>6000)throw Error('Lien trop long');
+  const data=JSON.parse(atob(encoded.replace(/-/g,'+').replace(/_/g,'/')));
+  if(!Array.isArray(data)||data.length>29)throw Error('Format inconnu');
+  for(const entry of data){
+   if(!Array.isArray(entry)||entry.length!==3)continue;
+   const [km,lat,lon]=entry.map(Number);
+   if(!Number.isInteger(km)||km<2||km>56||km%2||!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)continue;
+   accessPoints[String(km)]={lat,lon};
+   accessApprovals[String(km)]={lat,lon};
+  }
+  window.sharedAssistAccessLoaded=true;
+ }catch(e){window.sharedAssistAccessError=true;}
+})();
 function saveAccessPoints(){try{localStorage.setItem(ACCESS_KEY,JSON.stringify(accessPoints))}catch(e){}}
 function accessFor(p){let a=accessPoints[String(p.km)];return a&&Number.isFinite(+a.lat)&&Number.isFinite(+a.lon)?{lat:+a.lat,lon:+a.lon}:p}
 function distanceMeters(p,a){let toRad=x=>x*Math.PI/180;let dl=toRad(a.lat-p.lat),do_=toRad(a.lon-p.lon);let v=Math.sin(dl/2)**2+Math.cos(toRad(p.lat))*Math.cos(toRad(a.lat))*Math.sin(do_/2)**2;return 12742000*Math.asin(Math.min(1,Math.sqrt(v)))}
@@ -314,6 +332,18 @@ function roadTime(m){let v=Math.round(m);return String(Math.floor(((v%1440)+1440
 function roadEta(r,p){let mapped=officialDistanceToAssistant(p.km);return projected(r,mapped)}
 function roadWindow(r,p){let eta=minutes(roadEta(r,p)),elapsed=Math.max(0,eta-minutes(r.start));let wiggle=Math.max(10,Math.round(elapsed*.08));return [roadTime(eta-wiggle),roadTime(eta+wiggle),eta]}
 function roadDestinationKm(p){let mapped=officialDistanceToAssistant(p.km);return DATA.reduce((best,x)=>Math.abs(x.km-mapped)<Math.abs(best.km-mapped)?x:best,DATA[0]).km}
+function shareValidatedAccess(){
+ const rows=DATA.filter(p=>p.km>=2&&p.km%2===0&&isValidatedAccess(p.km)).map(p=>{const a=accessPoints[String(p.km)];return [p.km,Number(a.lat),Number(a.lon)];});
+ const status=$('shareAccessStatus');
+ if(!rows.length){status.textContent='Valide au moins un accès routier avant de créer le lien.';return;}
+ const encoded=btoa(JSON.stringify(rows)).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
+ const url=new URL(location.href);url.searchParams.set('acces',encoded);url.hash='';
+ const link=url.toString();
+ const manual=()=>{prompt('Copie ce lien pour les accompagnateurs :',link);status.textContent=rows.length+' accès inclus dans le lien. Transmets-le seulement aux accompagnateurs.';};
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(link).then(()=>{status.textContent='✅ Lien copié avec '+rows.length+' accès validé(s). Envoie-le aux accompagnateurs.';}).catch(manual);}
+ else manual();
+}
+$('shareValidatedAccess').onclick=shareValidatedAccess;
 function quickAssistRender(){
  const target=$('quickAssistList');if(!target)return;
  const filter=$('quickAssistFilter')?.value||'all';
