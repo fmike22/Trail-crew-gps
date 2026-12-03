@@ -21,7 +21,7 @@ select,input[type="number"]{font:inherit;border:1px solid #6b8b92;background:#0b
 <p class="hint" style="margin-top:5px;margin-bottom:14px">Pour revenir ici depuis TrailLink, utilise la touche <strong>Retour</strong> de ton téléphone. Tes points GPS restent sauvegardés.</p>
 <div class="tools" role="group" aria-label="Choisir le moyen de transport"><button id="mode" class="main" type="button" aria-pressed="true">🚴 GPS VTT</button><button id="carMode" class="alt" type="button" aria-pressed="false">🚗 GPS voiture</button></div>
 <button id="approveAll" type="button" class="alt" style="width:100%;margin-bottom:12px">✅ Valider mes accès routiers déjà enregistrés</button>
-<button id="sharePoints" type="button" class="main" style="width:100%;margin-bottom:7px">🔗 Transmettre mes 28 points</button><p class="hint" id="sharePointsInfo" style="margin:0 0 14px">Le lien partage les 28 repères et les accès routiers déjà validés sur ce téléphone.</p>
+
 
 <h2 id="listTitle" style="font-size:17px;margin:17px 0 7px">📍 Mes 28 points GPS</h2>
 <div id="list"></div>
@@ -139,7 +139,7 @@ async function showGpxMap(){
 }
 $('showGpx').addEventListener('click',e=>{e.preventDefault();showGpxMap()});
 $('goToList').onclick=()=>$('listTitle').scrollIntoView({behavior:'smooth',block:'start'});
-function navigate(km){const a=saved[km];if(!valid(a))return;location.href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(a.lat+','+a.lon)+'&travelmode='+mode;}
+function navigate(km){const a=saved[km];if(!valid(a)){toast('Valide l’accès du km '+km+' pour pouvoir le rejoindre');return;}location.href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(a.lat+','+a.lon)+'&travelmode='+mode;}
 function openEdit(km){
  selected=POINTS.find(p=>p.km===Number(km));if(!selected)return;
  $('editTitle').textContent='📍 Valider accès km '+km;
@@ -176,24 +176,6 @@ $('approveAll').onclick=()=>{
  if(!confirm(eligible.length+' accès routiers déjà repérés ont des coordonnées enregistrées. Confirmer que tu les as tous vérifiés sur le terrain, qu’ils sont praticables et que l’assistance y est autorisée ?'))return;
  for(const p of eligible){const a=previous[String(p.km)];saved[p.km]={lat:Number(a.lat),lon:Number(a.lon)};}
  persist();render();toast('✅ '+eligible.length+' accès validé(s) et sauvegardé(s).');
-};
-$('sharePoints').onclick=async()=>{
- const entries=POINTS.filter(p=>valid(saved[p.km])).map(p=>[p.km,Number(saved[p.km].lat),Number(saved[p.km].lon)]);
- const status=$('sharePointsInfo');
- if(entries.length<POINTS.length && !confirm('Les 28 repères sont déjà disponibles pour tous, mais seulement '+entries.length+' accès routier(s) sont validés sur ce téléphone. Transmettre quand même ce lien avec '+entries.length+' point(s) vert(s) ?'))return;
- const url=new URL(location.href);
- url.hash='';
- url.searchParams.delete('acces');
- if(entries.length){
-  const encoded=btoa(JSON.stringify(entries)).split('+').join('-').split('/').join('_').replace(/=+$/,'');
-  url.searchParams.set('acces',encoded);
- }
- const message='Assistance Ménestrail : 28 points GPS, '+entries.length+' accès routier(s) validé(s).\n'+url.href;
- try{
-  if(navigator.share){await navigator.share({title:'Points assistance Ménestrail',text:'28 points GPS, '+entries.length+' accès validés',url:url.href});status.textContent='Lien de partage préparé avec '+entries.length+' accès vert(s).';return;}
- }catch(e){if(e.name==='AbortError')return;}
- try{await navigator.clipboard.writeText(message);status.textContent='✅ Lien copié avec '+entries.length+' accès vert(s). Colle-le dans ton message.'}
- catch(e){prompt('Copie ce lien pour les accompagnateurs :',url.href);status.textContent='Lien préparé pour '+entries.length+' accès vert(s).'}
 };
 function selectNavigationMode(next){
  mode=next;
