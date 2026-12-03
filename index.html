@@ -34,6 +34,7 @@
  <b>🗺 Points pour TrailLink / applications GPS</b>
  <p class="sub">Télécharger les points du roadbook dans un format standard. L'import dans ton TrailLink Google Apps Script reste à vérifier : ce bouton ne modifie pas sa carte.</p>
  <div class="gps-actions">
+  <button type="button" onclick="assistExportTrailLinkJson()">📦 Préparer TrailLink (1 fichier JSON)</button>
   <button type="button" class="alt" onclick="assistExportStandard('gpx',false)">⬇ Accès confirmés GPX</button>
   <button type="button" class="alt" onclick="assistExportStandard('gpx',true)">⬇ Tous les repères GPX</button>
   <button type="button" class="alt" onclick="assistExportStandard('kml',false)">⬇ Accès confirmés KML</button>
@@ -209,6 +210,24 @@ async function assistJoinTeam(){
   notice('Tu as rejoint l’équipe : '+r.event.title+'. Le roadbook apparaît dans ta liste.');
   await dashboard();
  }catch(e){notice('Accès assistant impossible : '+e.message,true);}
+}
+function assistExportTrailLinkJson(){
+ if(!eventId)return notice('Ouvre une course avant l’export TrailLink.',true);
+ const points=(Array.isArray(assistData.points)?assistData.points:[]).map(p=>{
+  const valid=Array.isArray(p.access)&&p.access.length===2&&p.access.every(Number.isFinite)&&p.access[0]>=-90&&p.access[0]<=90&&p.access[1]>=-180&&p.access[1]<=180;
+  const route=assistPointCoord(p.km);
+  const c=valid&&p.authorized?p.access:route;
+  if(!c||!c.every(Number.isFinite))return null;
+  return {id:String(p.id),name:String(p.name||('Km '+p.km)),km:Number(p.km),lat:Number(c[0]),lon:Number(c[1]),authorized:!!p.authorized&&valid,pointType:!!p.authorized&&valid?'road_access':'route_marker',eta:assistTime(p.km),supplies:String(p.supplies||''),notes:String(p.notes||'')};
+ }).filter(Boolean);
+ if(!points.length){notice('Aucun point avec coordonnées. Charge un GPX et prépare des points d’assistance.',true);return;}
+ const doc={schema:'trail-crew-assistance/v1',eventId:String(eventId),exportedAt:new Date().toISOString(),coordinateOrder:'lat,lon',points};
+ const blob=new Blob([JSON.stringify(doc,null,2)],{type:'application/json'});
+ const obj=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=obj;a.download='points-assistance-traillink-'+String(eventId).slice(0,8)+'.json';
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(obj),60000);
+ notice(points.length+' point(s) préparés pour TrailLink. Envoie ce fichier au créateur pour tester l’intégration. Les données sont exportées seulement sur ton téléphone.');
 }
 function assistExportStandard(format,includeUnverified){
  if(!eventId)return notice('Ouvre une course avant l’export.',true);
