@@ -27,11 +27,10 @@ select,input[type="number"]{font:inherit;border:1px solid #6b8b92;background:#0b
 <details class="chronos"><summary>⏱ Repères de course / chronométrage · 10 lieux</summary><p class="hint">Kilométrages de la capture fournie. Le premier point chrono indiqué est le km 10,5, et non le km 12. Les autres lieux ne sont pas tous confirmés comme points de chronométrage.</p><div class="chrono-items"><div class="chrono-item"><strong>Km 0 · Départ — Moncontour</strong><span>Départ</span></div><div class="chrono-item"><strong>Km 10,5 · Mt Bel Air</strong><span>Premier passage chrono (selon la capture)</span></div><div class="chrono-item"><strong>Km 20,8 · Noé Méhard</strong><span>Point de passage</span></div><div class="chrono-item"><strong>Km 23,1 · Gymnase</strong><span>Ravitaillement 1 · barrière horaire</span></div><div class="chrono-item"><strong>Km 30,7 · Fétabry</strong><span>Ravitaillement 2 · zone d’assistance</span></div><div class="chrono-item"><strong>Km 41,5 · Brousse 1</strong><span>Ravitaillement 3</span></div><div class="chrono-item"><strong>Km 46,1 · Brousse 2</strong><span>Second passage · barrière horaire</span></div><div class="chrono-item"><strong>Km 54,5 · Moncontour</strong><span>Point de passage</span></div><div class="chrono-item"><strong>Km 56,3 · Pti Tertre</strong><span>Dernière montée</span></div><div class="chrono-item"><strong>Km 56,9 · Arrivée — Moncontour</strong><span>Arrivée</span></div></div></details>
 <section class="next-panel" aria-label="Prochain point d'assistance">
 <div class="next-top"><div><small>PROCHAIN POINT À REJOINDRE</small><h2 id="nextTitle">Km 2</h2><span id="nextHours" class="hint">Prévision des trois coureurs</span></div><div><strong id="nextCount">0/28 effectués</strong></div></div>
-<div class="next-actions"><button type="button" class="main" id="nextNavigate">↗ Rejoindre ce point</button><button type="button" class="alt" id="nextDone">✓ Point effectué</button></div>
-<button type="button" class="alt" id="undoDone" style="width:100%;margin:1px 0 10px">↶ Revenir au dernier point effectué</button>
-<small>Les points effectués sont mémorisés seulement sur ton téléphone.</small>
+<div class="next-actions" style="grid-template-columns:1fr"><button type="button" class="main" id="nextNavigate">↗ Rejoindre ce point</button></div>
+<small>Un point passe en « Passage confirmé » dès qu’un des trois coureurs est noté « Vu passer ». Tu peux annuler le passage de chacun séparément.</small>
 </section>
-<p class="hint">⏱ Pour chaque coureur, « Vu passer » enregistre l'heure sur ce téléphone. C'est une observation manuelle, distincte du chronométrage officiel et de ton bouton « Point effectué ».</p>
+<p class="hint">⏱ « Vu passer » enregistre l’heure observée et valide automatiquement le point dès le premier coureur. Si tous les passages sont annulés, le point redevient à faire. Ce suivi est local à ton téléphone, non officiel.</p>
 <h2 id="listTitle" style="font-size:17px;margin:17px 0 7px">📍 Mes 28 points GPS</h2>
 <div id="list"></div>
 <section id="gpxSection" class="card gpx-section" aria-label="Carte du parcours GPX">
@@ -61,8 +60,6 @@ const ROMAIN_PREVISION={"2":"06:36","4":"06:51","6":"07:07","8":"07:22","10":"07
 const GURVAN_PREVISION={"2":"06:35","4":"06:50","6":"07:05","8":"07:20","10":"07:35","12":"07:50","14":"08:05","16":"08:20","18":"08:35","20":"08:50","22":"09:05","24":"09:20","26":"09:35","28":"09:50","30":"10:05","32":"10:20","34":"10:35","36":"10:50","38":"11:05","40":"11:20","42":"11:35","44":"11:50","46":"12:05","48":"12:20","50":"12:35","52":"12:50","54":"13:05","56":"13:20"};
 const PUBLIC_ACCESS={"2":{"lat":48.359717,"lon":-2.630539},"4":{"lat":48.354111,"lon":-2.617258},"6":{"lat":48.34961,"lon":-2.602946},"8":{"lat":48.338455,"lon":-2.592632},"10":{"lat":48.334716,"lon":-2.573583},"12":{"lat":48.324906,"lon":-2.582162},"14":{"lat":48.332541,"lon":-2.590421},"16":{"lat":48.335295,"lon":-2.60514},"18":{"lat":48.330622,"lon":-2.608042},"20":{"lat":48.335774,"lon":-2.628343},"22":{"lat":48.342459,"lon":-2.623994},"24":{"lat":48.354842,"lon":-2.633689},"26":{"lat":48.358452,"lon":-2.638559},"28":{"lat":48.369575,"lon":-2.65031},"30":{"lat":48.38138,"lon":-2.654162},"32":{"lat":48.376548,"lon":-2.656711},"34":{"lat":48.362049,"lon":-2.662276},"36":{"lat":48.359337,"lon":-2.678577},"38":{"lat":48.36958,"lon":-2.667508},"40":{"lat":48.367694,"lon":-2.675363},"42":{"lat":48.364562,"lon":-2.68477},"44":{"lat":48.363888,"lon":-2.700392},"46":{"lat":48.366082,"lon":-2.68672},"48":{"lat":48.375557,"lon":-2.670845},"50":{"lat":48.3701,"lon":-2.666517},"52":{"lat":48.35875,"lon":-2.63866},"54":{"lat":48.358999,"lon":-2.634295},"56":{"lat":48.353691,"lon":-2.636129}};
 const KEY='menestrail2026_access_validation_simple_v1';
-const VISITED_KEY='menestrail2026_visited_local_v1';
-const VISITED_TIMES_KEY='menestrail2026_visited_times_local_v1';
 const RUNNER_PASS_KEY='menestrail2026_runner_pass_local_v1';
 const RUNNERS=[{id:'gurvan',name:'Gurvan'},{id:'tom',name:'Tom'},{id:'romain',name:'Romain'}];
 const OLD_ACCESS='menestrail2026_access_v1';
@@ -73,10 +70,11 @@ function valid(a){return a&&Number.isFinite(Number(a.lat))&&Number.isFinite(Numb
 function readLocal(key){try{return JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{return {}}}
 // Les 28 coordonnées publiées constituent la référence commune ; les anciennes corrections locales ne la remplacent plus à l'ouverture.
 saved={...PUBLIC_ACCESS};
-let visited=readLocal(VISITED_KEY),visitedTimes=readLocal(VISITED_TIMES_KEY),runnerPasses=readLocal(RUNNER_PASS_KEY),myPosition=null,positionMarker=null,positionAccuracy=null;
+let runnerPasses=readLocal(RUNNER_PASS_KEY),myPosition=null,positionMarker=null,positionAccuracy=null;
 
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){toast('Sauvegarde locale indisponible sur cet appareil')}}
-function persistVisited(){try{localStorage.setItem(VISITED_KEY,JSON.stringify(visited));localStorage.setItem(VISITED_TIMES_KEY,JSON.stringify(visitedTimes))}catch(e){toast('Enregistrement des étapes indisponible')}}
+function pointConfirmed(km){const passes=runnerPasses[km];return !!(passes&&RUNNERS.some(person=>typeof passes[person.id]==='string'&&Number.isFinite(Date.parse(passes[person.id]))))}
+function nextPoint(){return POINTS.find(p=>!pointConfirmed(p.km))||null}
 function displayTime(iso){if(!iso)return '—';const date=new Date(iso);return Number.isNaN(date.getTime())?'—':date.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}
 function diffMinutes(iso,hhmm){if(!iso||!hhmm)return '';const d=new Date(iso);if(Number.isNaN(d.getTime()))return '';const [h,m]=hhmm.split(':').map(Number);const expected=new Date(d);expected.setHours(h,m,0,0);const minutes=Math.round((expected.getTime()-d.getTime())/60000);return minutes===0?'à l’heure prévue':minutes>0?minutes+' min avant prévision':Math.abs(minutes)+' min après prévision'}
 function toggleRunnerPass(km,id){
@@ -87,32 +85,21 @@ function toggleRunnerPass(km,id){
  try{localStorage.setItem(RUNNER_PASS_KEY,JSON.stringify(runnerPasses))}catch(e){toast('Impossible d’enregistrer le passage')}
  render();
 }
-function nextPoint(){return POINTS.find(p=>!visited[p.km])||null}
-function visitedToggle(km){
- visited[km]=!visited[km];
- if(visited[km])visitedTimes[km]=new Date().toISOString();else delete visitedTimes[km];
- if(visited[km]){let h=readLocal('menestrail2026_visit_history_v1');h=Array.isArray(h)?h:[];h=h.filter(v=>v!==km);h.push(km);try{localStorage.setItem('menestrail2026_visit_history_v1',JSON.stringify(h))}catch(e){}}
- else{let h=readLocal('menestrail2026_visit_history_v1');if(Array.isArray(h)){h=h.filter(v=>v!==km);try{localStorage.setItem('menestrail2026_visit_history_v1',JSON.stringify(h))}catch(e){}}}
- persistVisited();render();
-}
-function lastCompleted(){
- const h=readLocal('menestrail2026_visit_history_v1');
- if(Array.isArray(h)){for(let i=h.length-1;i>=0;i--)if(visited[h[i]])return Number(h[i]);}
- const completed=POINTS.filter(p=>visited[p.km]);return completed.length?completed[completed.length-1].km:null;
-}
-function undoLastCompleted(){
- const km=lastCompleted();if(km===null)return;
- visitedToggle(km);
- toast('↶ Km '+km+' remis en attente : tu peux le rejoindre à nouveau');
-}
 function distanceKm(a,b){const rad=Math.PI/180,dlat=(b.lat-a.lat)*rad,dlon=(b.lon-a.lon)*rad,t=Math.sin(dlat/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dlon/2)**2;return 12742*Math.asin(Math.min(1,Math.sqrt(t)))}
-function updateNext(){const p=nextPoint(),count=POINTS.filter(p=>visited[p.km]).length;const previous=lastCompleted();$('undoDone').disabled=previous===null;$('undoDone').textContent=previous===null?'↶ Aucun point à annuler':'↶ Revenir au km '+previous+' (annuler Effectué)';$('nextCount').textContent=count+'/28 effectués';$('nextTitle').textContent=p?'Km '+p.km:'28 points effectués';$('nextHours').textContent=p?'Gurvan · Tom · Romain : ≈ '+ROMAIN_PREVISION[p.km]:'Tous les points sont marqués effectués';$('nextNavigate').disabled=!p;$('nextDone').disabled=!p;if(p){$('nextNavigate').onclick=()=>navigate(p.km);$('nextDone').onclick=()=>visitedToggle(p.km)}}
+function updateNext(){
+ const p=nextPoint(),count=POINTS.filter(point=>pointConfirmed(point.km)).length;
+ $('nextCount').textContent=count+'/28 passages confirmés';
+ $('nextTitle').textContent=p?'Km '+p.km:'28 points confirmés';
+ $('nextHours').textContent=p?'Gurvan · Tom · Romain : ≈ '+ROMAIN_PREVISION[p.km]:'Les 28 points ont au moins un passage observé';
+ $('nextNavigate').disabled=!p;
+ if(p)$('nextNavigate').onclick=()=>navigate(p.km);
+}
 function toast(msg){$('toast').textContent=msg;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2800)}
 function render(){
  $('counter').textContent=POINTS.filter(p=>valid(saved[p.km])).length+' / '+POINTS.length+' validés';
  $('list').replaceChildren();
  for(const p of POINTS){
-  const done=valid(saved[p.km]),el=document.createElement('article');el.id='pointKm'+p.km;el.className='card'+(done?' ready':'')+(visited[p.km]?' visited-card':'');
+  const done=valid(saved[p.km]),el=document.createElement('article');el.id='pointKm'+p.km;el.className='card'+(done?' ready':'')+(pointConfirmed(p.km)?' visited-card':'');
   const row=document.createElement('div');row.className='row';
   const km=document.createElement('div');km.className='km';km.textContent='Km '+p.km;
   const info=document.createElement('div');info.className='info';
@@ -137,9 +124,11 @@ function render(){
   item.append(details,mark);schedule.append(item);
  }
  actions.append(edit,go);el.append(row,schedule,actions);
- const doneBtn=document.createElement('button');doneBtn.type='button';doneBtn.className='alt visited-toggle';doneBtn.textContent=visited[p.km]?'✓ Effectué — annuler':'○ Marquer ce point effectué';doneBtn.onclick=()=>visitedToggle(p.km);
- el.append(doneBtn);
- if(visited[p.km]&&visitedTimes[p.km]){const arrival=document.createElement('div');arrival.className='visit-time';arrival.textContent='✓ Point effectué à '+displayTime(visitedTimes[p.km]);el.append(arrival);}
+ if(pointConfirmed(p.km)){
+  const confirmed=document.createElement('div');confirmed.className='visit-time';
+  confirmed.textContent='✓ Passage confirmé : au moins un coureur vu';
+  el.append(confirmed);
+ }
  if(myPosition){const distance=document.createElement('div');distance.className='distance-note';distance.textContent='◎ À '+distanceKm(myPosition,saved[p.km]).toFixed(1)+' km à vol d’oiseau (pas la distance par la route)';el.append(distance);}
  $('list').append(el);
  }
@@ -242,7 +231,6 @@ function selectNavigationMode(next){
  $('mode').setAttribute('aria-pressed',String(mode==='bicycling'));
  $('carMode').setAttribute('aria-pressed',String(mode==='driving'));
 }
-$('undoDone').onclick=undoLastCompleted;
 $('mode').onclick=()=>selectNavigationMode('bicycling');
 $('carMode').onclick=()=>selectNavigationMode('driving');
 render();
