@@ -87,8 +87,8 @@ function render(){
   const edit=document.createElement('button');edit.className='alt';edit.textContent=done?'✏️ Modifier l’accès':'📍 Valider l’accès';edit.onclick=()=>openEdit(p.km);
   const go=document.createElement('button');go.className='main';go.textContent='↗ Rejoindre';go.disabled=!done;go.onclick=()=>navigate(p.km);
   const schedule=document.createElement('div');schedule.className='passage-forecast';
- const label=document.createElement('div');label.className='passage-heading';label.textContent='⏱ Passages prévus · Gurvan et Tom : même prévision roadbook ; Romain : approximation (arrivée TrailLink 13:35), pas le direct';schedule.append(label);
- for(const person of [{name:'Gurvan',time:GURVAN_PREVISION[p.km]||'—'},{name:'Romain (The Flop)',time:'≈ '+ROMAIN_PREVISION[p.km]},{name:'Tom',time:GURVAN_PREVISION[p.km]||'—'}]){
+ const label=document.createElement('div');label.className='passage-heading';label.textContent='⏱ Passages prévus · Gurvan, Tom et Romain : même prévision approximative (départ 06:20, arrivée 13:35), hors direct TrailLink';schedule.append(label);
+ for(const person of [{name:'Gurvan',time:'≈ '+ROMAIN_PREVISION[p.km]},{name:'Romain (The Flop)',time:'≈ '+ROMAIN_PREVISION[p.km]},{name:'Tom',time:'≈ '+ROMAIN_PREVISION[p.km]}]){
   const item=document.createElement('div');item.className='passage-person';
   const name=document.createElement('span');name.textContent=person.name;
   const time=document.createElement('strong');time.textContent=person.time;
