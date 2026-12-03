@@ -1,3 +1,17 @@
+# État déployé — 3 décembre 2026
+
+Le propriétaire a explicitement choisi le mode **contribution libre**, sans compte ni code.
+- Supabase dédié : `vrfxehwymwfsjaefcwsc` (organisation Menestrail assistante).
+- Table `menestrail_passages` : RLS activée, SELECT public uniquement, Realtime activé.
+- Edge Function `menestrail-passages` : version 2 active, `verify_jwt=false`, opérations set/undo publiques, origine du navigateur limitée à GitHub Pages (restriction CORS, pas une authentification).
+- Assistant HTML GitHub Pages connecté au REST pour la lecture et à la fonction pour les écritures. Rafraîchissement automatique toutes les 7 secondes lorsque la page est visible, pour les différents téléphones.
+- **Risque accepté :** toute personne connaissant l'URL de l'application ou de la fonction peut soumettre ou annuler un passage. La restriction d'origine CORS n'empêche pas les clients non navigateurs. Éviter la diffusion publique large du lien ; aucune identification des contributeurs.
+- Les anciens passages `localStorage` sont conservés dans le navigateur, mais ne sont pas importés automatiquement dans la base partagée.
+- L'accès Internet est requis. Si la lecture échoue, les boutons sont désactivés et aucun passage n'est affiché comme synchronisé.
+- Tests confirmés : fonction active via Supabase, requête SQL de vérification RLS et publication, privilèges SELECT seuls pour anon/authenticated, validation de syntaxe du JavaScript. **Test navigateur réel sur deux téléphones et test POST HTTP bout en bout restant à faire**.
+
+---
+
 # Synchronisation Ménestrail — préparation isolée
 
 Statut : **préparation seulement ; non déployé**. Le site GitHub Pages garde son comportement local jusqu'à l'activation d'un NOUVEAU projet Supabase dédié.
