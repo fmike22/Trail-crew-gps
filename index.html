@@ -215,12 +215,13 @@ function assistExportOwnTracks(includeUnverified){
  }
  if(eligible.length>100){notice('Trop de régions pour un seul export. Limite à 100 points.',true);return;}
  if(includeUnverified&&!confirm('Exporter '+eligible.length+' régions dans OwnTracks ? Les repères bleus correspondent au sentier, pas à un accès d’assistance. Beaucoup de régions peuvent augmenter les notifications et solliciter le téléphone.'))return;
- const timestamp=Math.floor(Date.now()/1000);
- // Stable IDs per event/km; avoid collisions with existing regions. No OwnTracks connection credentials included.
- const waypoints=eligible.map((item,index)=>{
+ // Stable identifiers and timestamps, so reimporting a roadbook does not duplicate its regions.
+ const waypoints=eligible.map((item)=>{
   const {p,coords,confirmed}=item;
   const id='tc-'+eventId.slice(0,8)+'-'+String(p.id).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,42);
-  return {_type:'waypoint',rid:id,desc:(confirmed?'Assistance ':'Repere GPX ')+String(p.name||('Km '+p.km)).slice(0,70),rad:60,lat:Number(coords[0]),lon:Number(coords[1]),tst:timestamp+index};
+  let hash=2166136261;for(const ch of eventId+':'+p.id){hash=Math.imul(hash^ch.charCodeAt(0),16777619)>>>0;}
+  const tst=1500000000+(hash%300000000);
+  return {_type:'waypoint',rid:id,desc:(confirmed?'Assistance ':'Repere GPX ')+String(p.name||('Km '+p.km)).slice(0,70),rad:60,lat:Number(coords[0]),lon:Number(coords[1]),tst};
  });
  const doc={_type:'waypoints',waypoints};
  const blob=new Blob([JSON.stringify(doc,null,2)],{type:'application/json'});
