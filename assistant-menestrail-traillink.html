@@ -21,6 +21,8 @@ select,input[type="number"]{font:inherit;border:1px solid #6b8b92;background:#0b
 <p class="hint" style="margin-top:5px;margin-bottom:14px">Pour revenir ici depuis TrailLink, utilise la touche <strong>Retour</strong> de ton téléphone. Tes points GPS restent sauvegardés.</p>
 <div class="tools" role="group" aria-label="Choisir le moyen de transport"><button id="mode" class="main" type="button" aria-pressed="true">🚴 GPS VTT</button><button id="carMode" class="alt" type="button" aria-pressed="false">🚗 GPS voiture</button></div>
 <button id="approveAll" type="button" class="alt" style="width:100%;margin-bottom:12px">✅ Valider mes accès routiers déjà enregistrés</button>
+<button id="exportGreen" type="button" class="main" style="width:100%;margin-bottom:9px">📋 Copier mes points verts pour tous</button>
+<p class="hint" id="exportGreenInfo" style="margin:0 0 15px">Appuie une fois, puis colle les coordonnées ici dans ChatGPT pour les publier pour tous les accompagnateurs.</p>
 
 
 <h2 id="listTitle" style="font-size:17px;margin:17px 0 7px">📍 Mes 28 points GPS</h2>
@@ -176,6 +178,23 @@ $('approveAll').onclick=()=>{
  if(!confirm(eligible.length+' accès routiers déjà repérés ont des coordonnées enregistrées. Confirmer que tu les as tous vérifiés sur le terrain, qu’ils sont praticables et que l’assistance y est autorisée ?'))return;
  for(const p of eligible){const a=previous[String(p.km)];saved[p.km]={lat:Number(a.lat),lon:Number(a.lon)};}
  persist();render();toast('✅ '+eligible.length+' accès validé(s) et sauvegardé(s).');
+};
+$('exportGreen').onclick=async()=>{
+ const entries=POINTS.filter(p=>valid(saved[p.km])).map(p=>[p.km,Number(saved[p.km].lat),Number(saved[p.km].lon)]);
+ if(entries.length===0){alert('Aucun accès vert sauvegardé sur ce téléphone. Vérifie que tu as ouvert le navigateur dans lequel tu as validé les points.');return;}
+ const data=JSON.stringify({type:'menestrail-acces-routiers',version:1,points:entries});
+ const info=$('exportGreenInfo');
+ if(entries.length<POINTS.length)info.textContent='⚠️ '+entries.length+'/28 points verts récupérés. Les autres points ne sont pas encore enregistrés ici.';
+ else info.textContent='✅ 28/28 points verts récupérés. Colle-les dans ChatGPT.';
+ try{await navigator.clipboard.writeText(data);toast('📋 '+entries.length+' points copiés : colle-les dans ChatGPT');}
+ catch(e){
+  const area=document.createElement('textarea');area.value=data;area.readOnly=true;
+  area.setAttribute('aria-label','Coordonnées à copier dans ChatGPT');
+  area.style.cssText='display:block;width:100%;height:130px;margin:9px 0;font-size:13px';
+  const prev=$('exportData');if(prev)prev.remove();area.id='exportData';
+  $('exportGreenInfo').after(area);area.focus();area.select();
+  try{document.execCommand('copy');toast('Coordonnées sélectionnées : copie puis colle dans ChatGPT')}catch(_){toast('Sélectionne les coordonnées puis copie-les dans ChatGPT')}
+ }
 };
 function selectNavigationMode(next){
  mode=next;
