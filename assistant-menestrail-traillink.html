@@ -28,6 +28,7 @@ select,input[type="number"]{font:inherit;border:1px solid #6b8b92;background:#0b
 <section class="next-panel" aria-label="Prochain point d'assistance">
 <div class="next-top"><div><small>PROCHAIN POINT À REJOINDRE</small><h2 id="nextTitle">Km 2</h2><span id="nextHours" class="hint">Prévision des trois coureurs</span></div><div><strong id="nextCount">0/28 effectués</strong></div></div>
 <div class="next-actions"><button type="button" class="main" id="nextNavigate">↗ Rejoindre ce point</button><button type="button" class="alt" id="nextDone">✓ Point effectué</button></div>
+<button type="button" class="alt" id="undoDone" style="width:100%;margin:1px 0 10px">↶ Revenir au dernier point effectué</button>
 <small>Les points effectués sont mémorisés seulement sur ton téléphone.</small>
 </section>
 <h2 id="listTitle" style="font-size:17px;margin:17px 0 7px">📍 Mes 28 points GPS</h2>
@@ -73,9 +74,24 @@ let visited=readLocal(VISITED_KEY),myPosition=null,positionMarker=null,positionA
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){toast('Sauvegarde locale indisponible sur cet appareil')}}
 function persistVisited(){try{localStorage.setItem(VISITED_KEY,JSON.stringify(visited))}catch(e){toast('Enregistrement des étapes indisponible')}}
 function nextPoint(){return POINTS.find(p=>!visited[p.km])||null}
-function visitedToggle(km){visited[km]=!visited[km];persistVisited();render()}
+function visitedToggle(km){
+ visited[km]=!visited[km];
+ if(visited[km]){let h=readLocal('menestrail2026_visit_history_v1');h=Array.isArray(h)?h:[];h=h.filter(v=>v!==km);h.push(km);try{localStorage.setItem('menestrail2026_visit_history_v1',JSON.stringify(h))}catch(e){}}
+ else{let h=readLocal('menestrail2026_visit_history_v1');if(Array.isArray(h)){h=h.filter(v=>v!==km);try{localStorage.setItem('menestrail2026_visit_history_v1',JSON.stringify(h))}catch(e){}}}
+ persistVisited();render();
+}
+function lastCompleted(){
+ const h=readLocal('menestrail2026_visit_history_v1');
+ if(Array.isArray(h)){for(let i=h.length-1;i>=0;i--)if(visited[h[i]])return Number(h[i]);}
+ const completed=POINTS.filter(p=>visited[p.km]);return completed.length?completed[completed.length-1].km:null;
+}
+function undoLastCompleted(){
+ const km=lastCompleted();if(km===null)return;
+ visitedToggle(km);
+ toast('↶ Km '+km+' remis en attente : tu peux le rejoindre à nouveau');
+}
 function distanceKm(a,b){const rad=Math.PI/180,dlat=(b.lat-a.lat)*rad,dlon=(b.lon-a.lon)*rad,t=Math.sin(dlat/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dlon/2)**2;return 12742*Math.asin(Math.min(1,Math.sqrt(t)))}
-function updateNext(){const p=nextPoint(),count=POINTS.filter(p=>visited[p.km]).length;$('nextCount').textContent=count+'/28 effectués';$('nextTitle').textContent=p?'Km '+p.km:'28 points effectués';$('nextHours').textContent=p?'Gurvan · Tom · Romain : ≈ '+ROMAIN_PREVISION[p.km]:'Tous les points sont marqués effectués';$('nextNavigate').disabled=!p;$('nextDone').disabled=!p;if(p){$('nextNavigate').onclick=()=>navigate(p.km);$('nextDone').onclick=()=>visitedToggle(p.km)}}
+function updateNext(){const p=nextPoint(),count=POINTS.filter(p=>visited[p.km]).length;const previous=lastCompleted();$('undoDone').disabled=previous===null;$('undoDone').textContent=previous===null?'↶ Aucun point à annuler':'↶ Revenir au km '+previous+' (annuler Effectué)';$('nextCount').textContent=count+'/28 effectués';$('nextTitle').textContent=p?'Km '+p.km:'28 points effectués';$('nextHours').textContent=p?'Gurvan · Tom · Romain : ≈ '+ROMAIN_PREVISION[p.km]:'Tous les points sont marqués effectués';$('nextNavigate').disabled=!p;$('nextDone').disabled=!p;if(p){$('nextNavigate').onclick=()=>navigate(p.km);$('nextDone').onclick=()=>visitedToggle(p.km)}}
 function toast(msg){$('toast').textContent=msg;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2800)}
 function render(){
  $('counter').textContent=POINTS.filter(p=>valid(saved[p.km])).length+' / '+POINTS.length+' validés';
@@ -204,6 +220,7 @@ function selectNavigationMode(next){
  $('mode').setAttribute('aria-pressed',String(mode==='bicycling'));
  $('carMode').setAttribute('aria-pressed',String(mode==='driving'));
 }
+$('undoDone').onclick=undoLastCompleted;
 $('mode').onclick=()=>selectNavigationMode('bicycling');
 $('carMode').onclick=()=>selectNavigationMode('driving');
 render();
