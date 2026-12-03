@@ -16,7 +16,7 @@ select,input[type="number"]{font:inherit;border:1px solid #6b8b92;background:#0b
 .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:8;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:9px max(8px,env(safe-area-inset-right)) calc(9px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:#0b1c27;box-shadow:0 -4px 20px #0007;border-top:1px solid #355565}.bottom-nav a{min-height:56px;padding:6px 3px;text-align:center;font-size:12px;line-height:1.2;border:1px solid #51717b;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:9px;background:#264358;color:#fff;text-decoration:none;font-size:16px;font-weight:800}.bottom-nav a.active{background:#57e4bb;color:#082f28;border-color:#57e4bb}main{padding-bottom:calc(125px + env(safe-area-inset-bottom))}@media print{.bottom-nav{display:none!important}}
 .traillink-live{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:54px;padding:12px;border-radius:12px;background:#215b66;border:1px solid #61adb0;color:#fff;text-decoration:none;font-size:16px;font-weight:800}.traillink-live span{font-size:21px;color:#57e4bb}.gpx-section{margin-top:8px}.leaflet-container{z-index:0;color:#142734}.leaflet-popup-content button{display:block;width:100%;margin-top:7px;min-height:42px;font-size:12px}.leaflet-popup-content{min-width:160px}.gpx-legend{font-size:12px}
 .passage-forecast{margin-top:11px;padding:9px 10px;background:#102936;border:1px solid #355565;border-radius:10px}.passage-heading{font-size:11px;font-weight:700;color:#bad0d8;margin-bottom:5px}.passage-person{display:flex;align-items:center;justify-content:space-between;font-size:13px;padding:3px 0}.passage-person strong{color:#d8fff2}.chrono-marker{display:block;color:#ffdd9a;font-size:12px;font-weight:700;margin-top:5px}.card:has(.chrono-marker){border-color:#be9650;border-width:2px}.chronos{background:#173242;border:1px solid #6d858d;border-radius:12px;padding:12px;margin:8px 0 13px}.chronos summary{font-weight:750;cursor:pointer}.chrono-item{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid #355565;font-size:13px}.chrono-item:last-child{border:0}.chrono-item span{font-size:12px;color:#bad0d8;text-align:right}.chrono-items{margin-top:8px}
-.next-panel{border:1px solid #3b8c77;border-radius:14px;background:#153a3c;padding:14px;margin:14px 0}.next-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.next-top h2{margin:3px 0 5px;font-size:27px}.next-top strong{color:#57e4bb;font-size:12px}.next-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 8px}.next-actions button{font-size:13px;padding:8px 5px}.visited-card{opacity:.79}.visited-state{font-size:12px;color:#8ef0c8;font-weight:700;margin-top:8px}.visited-toggle{width:100%;font-size:12px;margin-top:6px;min-height:38px}.distance-note{font-size:12px;color:#acd0ed;margin-top:6px}</style></head>
+.next-panel{border:1px solid #3b8c77;border-radius:14px;background:#153a3c;padding:14px;margin:14px 0}.next-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.next-top h2{margin:3px 0 5px;font-size:27px}.next-top strong{color:#57e4bb;font-size:12px}.next-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 8px}.next-actions button{font-size:13px;padding:8px 5px}.visited-card{opacity:.79}.visited-state{font-size:12px;color:#8ef0c8;font-weight:700;margin-top:8px}.visited-toggle{width:100%;font-size:12px;margin-top:6px;min-height:38px}.distance-note{font-size:12px;color:#acd0ed;margin-top:6px}.runner-pass-row{display:flex;align-items:center;gap:8px;justify-content:space-between;border-top:1px solid #284857;padding:8px 0}.runner-pass-details{min-width:0;display:flex;flex-direction:column;gap:3px}.runner-pass-details strong{font-size:13px}.runner-pass-details span{font-size:12px;color:#bad0d8}.runner-pass-row button{min-height:39px;font-size:12px;padding:7px 10px;white-space:nowrap}.runner-mark{background:#285268}.visit-time{margin-top:5px;font-size:12px;color:#9aeec6}.passage-heading{margin-bottom:8px}</style></head>
 <body><main id="assistance"><div class="top"><div><h1>📍 Assistance Ménestrail</h1><small>28 points GPS · de 2 à 56 km</small></div><div class="count" id="counter">0 / 28 validés</div></div>
 <a class="traillink-live" href="https://script.google.com/macros/s/AKfycbwe7J_WuXC3GtKRZHBnR70wLKlrXrCbLvQ7SWIBsmWJh0VQ-ffJ47AkQdTEx3jafOSWhg/exec" aria-label="Ouvrir TrailLink Live, retour par le bouton Retour du téléphone">📡 Ouvrir TrailLink Live <span>↗</span></a>
 <p class="hint" style="margin-top:5px;margin-bottom:14px">Pour revenir depuis TrailLink ou le suivi officiel, utilise <strong>Retour</strong> sur ton téléphone. Sur le suivi officiel, recherche tes coureurs par nom ou dossard : les favoris « Mes coureurs » ne sont pas automatiquement communs à tous.</p>
@@ -31,6 +31,7 @@ select,input[type="number"]{font:inherit;border:1px solid #6b8b92;background:#0b
 <button type="button" class="alt" id="undoDone" style="width:100%;margin:1px 0 10px">↶ Revenir au dernier point effectué</button>
 <small>Les points effectués sont mémorisés seulement sur ton téléphone.</small>
 </section>
+<p class="hint">⏱ Pour chaque coureur, « Vu passer » enregistre l'heure sur ce téléphone. C'est une observation manuelle, distincte du chronométrage officiel et de ton bouton « Point effectué ».</p>
 <h2 id="listTitle" style="font-size:17px;margin:17px 0 7px">📍 Mes 28 points GPS</h2>
 <div id="list"></div>
 <section id="gpxSection" class="card gpx-section" aria-label="Carte du parcours GPX">
@@ -61,6 +62,9 @@ const GURVAN_PREVISION={"2":"06:35","4":"06:50","6":"07:05","8":"07:20","10":"07
 const PUBLIC_ACCESS={"2":{"lat":48.359717,"lon":-2.630539},"4":{"lat":48.354111,"lon":-2.617258},"6":{"lat":48.34961,"lon":-2.602946},"8":{"lat":48.338455,"lon":-2.592632},"10":{"lat":48.334716,"lon":-2.573583},"12":{"lat":48.324906,"lon":-2.582162},"14":{"lat":48.332541,"lon":-2.590421},"16":{"lat":48.335295,"lon":-2.60514},"18":{"lat":48.330622,"lon":-2.608042},"20":{"lat":48.335774,"lon":-2.628343},"22":{"lat":48.342459,"lon":-2.623994},"24":{"lat":48.354842,"lon":-2.633689},"26":{"lat":48.358452,"lon":-2.638559},"28":{"lat":48.369575,"lon":-2.65031},"30":{"lat":48.38138,"lon":-2.654162},"32":{"lat":48.376548,"lon":-2.656711},"34":{"lat":48.362049,"lon":-2.662276},"36":{"lat":48.359337,"lon":-2.678577},"38":{"lat":48.36958,"lon":-2.667508},"40":{"lat":48.367694,"lon":-2.675363},"42":{"lat":48.364562,"lon":-2.68477},"44":{"lat":48.363888,"lon":-2.700392},"46":{"lat":48.366082,"lon":-2.68672},"48":{"lat":48.375557,"lon":-2.670845},"50":{"lat":48.3701,"lon":-2.666517},"52":{"lat":48.35875,"lon":-2.63866},"54":{"lat":48.358999,"lon":-2.634295},"56":{"lat":48.353691,"lon":-2.636129}};
 const KEY='menestrail2026_access_validation_simple_v1';
 const VISITED_KEY='menestrail2026_visited_local_v1';
+const VISITED_TIMES_KEY='menestrail2026_visited_times_local_v1';
+const RUNNER_PASS_KEY='menestrail2026_runner_pass_local_v1';
+const RUNNERS=[{id:'gurvan',name:'Gurvan'},{id:'tom',name:'Tom'},{id:'romain',name:'Romain'}];
 const OLD_ACCESS='menestrail2026_access_v1';
 const OLD_APPROVAL='menestrail2026_access_approvals_v1';
 let saved={};let selected=null, map=null,marker=null;let mode='bicycling';
@@ -69,13 +73,24 @@ function valid(a){return a&&Number.isFinite(Number(a.lat))&&Number.isFinite(Numb
 function readLocal(key){try{return JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{return {}}}
 // Les 28 coordonnées publiées constituent la référence commune ; les anciennes corrections locales ne la remplacent plus à l'ouverture.
 saved={...PUBLIC_ACCESS};
-let visited=readLocal(VISITED_KEY),myPosition=null,positionMarker=null,positionAccuracy=null;
+let visited=readLocal(VISITED_KEY),visitedTimes=readLocal(VISITED_TIMES_KEY),runnerPasses=readLocal(RUNNER_PASS_KEY),myPosition=null,positionMarker=null,positionAccuracy=null;
 
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){toast('Sauvegarde locale indisponible sur cet appareil')}}
-function persistVisited(){try{localStorage.setItem(VISITED_KEY,JSON.stringify(visited))}catch(e){toast('Enregistrement des étapes indisponible')}}
+function persistVisited(){try{localStorage.setItem(VISITED_KEY,JSON.stringify(visited));localStorage.setItem(VISITED_TIMES_KEY,JSON.stringify(visitedTimes))}catch(e){toast('Enregistrement des étapes indisponible')}}
+function displayTime(iso){if(!iso)return '—';const date=new Date(iso);return Number.isNaN(date.getTime())?'—':date.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}
+function diffMinutes(iso,hhmm){if(!iso||!hhmm)return '';const d=new Date(iso);if(Number.isNaN(d.getTime()))return '';const [h,m]=hhmm.split(':').map(Number);const expected=new Date(d);expected.setHours(h,m,0,0);const minutes=Math.round((expected.getTime()-d.getTime())/60000);return minutes===0?'à l’heure prévue':minutes>0?minutes+' min avant prévision':Math.abs(minutes)+' min après prévision'}
+function toggleRunnerPass(km,id){
+ if(!RUNNERS.some(r=>r.id===id)||!POINTS.some(p=>p.km===km))return;
+ if(!runnerPasses[km]||typeof runnerPasses[km]!=='object')runnerPasses[km]={};
+ if(runnerPasses[km][id])delete runnerPasses[km][id];
+ else runnerPasses[km][id]=new Date().toISOString();
+ try{localStorage.setItem(RUNNER_PASS_KEY,JSON.stringify(runnerPasses))}catch(e){toast('Impossible d’enregistrer le passage')}
+ render();
+}
 function nextPoint(){return POINTS.find(p=>!visited[p.km])||null}
 function visitedToggle(km){
  visited[km]=!visited[km];
+ if(visited[km])visitedTimes[km]=new Date().toISOString();else delete visitedTimes[km];
  if(visited[km]){let h=readLocal('menestrail2026_visit_history_v1');h=Array.isArray(h)?h:[];h=h.filter(v=>v!==km);h.push(km);try{localStorage.setItem('menestrail2026_visit_history_v1',JSON.stringify(h))}catch(e){}}
  else{let h=readLocal('menestrail2026_visit_history_v1');if(Array.isArray(h)){h=h.filter(v=>v!==km);try{localStorage.setItem('menestrail2026_visit_history_v1',JSON.stringify(h))}catch(e){}}}
  persistVisited();render();
@@ -108,16 +123,23 @@ function render(){
   const edit=document.createElement('button');edit.className='alt';edit.textContent=done?'✏️ Modifier l’accès':'📍 Valider l’accès';edit.onclick=()=>openEdit(p.km);
   const go=document.createElement('button');go.className='main';go.textContent='↗ Rejoindre';go.disabled=!done;go.onclick=()=>navigate(p.km);
   const schedule=document.createElement('div');schedule.className='passage-forecast';
- const label=document.createElement('div');label.className='passage-heading';label.textContent=p.km<=10?'⏱ Avant le premier chrono (km 10,5) · estimation':'⏱ Après le premier chrono (km 10,5) · estimation non synchronisée';schedule.append(label);
- for(const person of [{name:'Gurvan',time:'≈ '+ROMAIN_PREVISION[p.km]},{name:'Romain (The Flop)',time:'≈ '+ROMAIN_PREVISION[p.km]},{name:'Tom',time:'≈ '+ROMAIN_PREVISION[p.km]}]){
-  const item=document.createElement('div');item.className='passage-person';
-  const name=document.createElement('span');name.textContent=person.name;
-  const time=document.createElement('strong');time.textContent=person.time;
-  item.append(name,time);schedule.append(item);
+ const label=document.createElement('div');label.className='passage-heading';label.textContent=p.km<=10?'⏱ Passages observés · avant 1er chrono (km 10,5)':'⏱ Passages observés · non officiels, à comparer avec Breizh Chrono';schedule.append(label);
+ for(const person of RUNNERS){
+  const passage=runnerPasses[p.km]&&runnerPasses[p.km][person.id];
+  const item=document.createElement('div');item.className='runner-pass-row';
+  const details=document.createElement('div');details.className='runner-pass-details';
+  const name=document.createElement('strong');name.textContent=person.name;
+  const time=document.createElement('span');time.textContent=passage?
+     'Vu à '+displayTime(passage)+' · '+diffMinutes(passage,ROMAIN_PREVISION[p.km]):
+     'Prévu ≈ '+ROMAIN_PREVISION[p.km];
+  details.append(name,time);
+  const mark=document.createElement('button');mark.type='button';mark.className=passage?'alt':'runner-mark';mark.textContent=passage?'↶ Annuler':'✓ Vu passer';mark.setAttribute('aria-label',(passage?'Annuler passage de ':'Enregistrer passage de ')+person.name+' au km '+p.km);mark.onclick=()=>toggleRunnerPass(p.km,person.id);
+  item.append(details,mark);schedule.append(item);
  }
  actions.append(edit,go);el.append(row,schedule,actions);
  const doneBtn=document.createElement('button');doneBtn.type='button';doneBtn.className='alt visited-toggle';doneBtn.textContent=visited[p.km]?'✓ Effectué — annuler':'○ Marquer ce point effectué';doneBtn.onclick=()=>visitedToggle(p.km);
  el.append(doneBtn);
+ if(visited[p.km]&&visitedTimes[p.km]){const arrival=document.createElement('div');arrival.className='visit-time';arrival.textContent='✓ Point effectué à '+displayTime(visitedTimes[p.km]);el.append(arrival);}
  if(myPosition){const distance=document.createElement('div');distance.className='distance-note';distance.textContent='◎ À '+distanceKm(myPosition,saved[p.km]).toFixed(1)+' km à vol d’oiseau (pas la distance par la route)';el.append(distance);}
  $('list').append(el);
  }
