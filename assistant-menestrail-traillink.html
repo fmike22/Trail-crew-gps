@@ -61,7 +61,7 @@ select,input[type="number"]{font:inherit;border:1px solid #6b8b92;background:#0b
 <div class="tools" style="margin-bottom:9px"><button type="button" class="main" id="planAuto">✨ Optimiser les observations</button><button type="button" class="alt" id="planCore">↶ Réinitialiser la sélection</button></div>
 <p id="planStatus" class="hint" role="status">Calcul de l'itinéraire indicatif…</p>
 <div id="planStops"></div>
-<p class="hint">⚠️ Le temps de déplacement est une simulation basée sur la distance à vol d'oiseau, avec un coefficient de détour. Ce n'est pas un itinéraire routier calculé. Vérifie chaque trajet dans Google Maps, les fermetures et les restrictions de circulation. Ne pas suivre les coureurs sur le tracé.</p>
+<p class="hint">⚠️ Simulation seulement : la distance à vol d'oiseau ne permet pas de confirmer le passage d'une voiture ou d'un VTT. Les horaires ne tiennent pas compte de l'attente éventuelle des autres coureurs. Ce n'est pas un itinéraire routier calculé. Vérifie chaque trajet dans Google Maps, les fermetures et les restrictions de circulation. Ne pas suivre les coureurs sur le tracé.</p>
 </section>
 <p id="syncStatus" class="hint" role="status" aria-live="polite">🟠 Connexion au suivi partagé en cours…</p>
 <div class="field-status">Dernière synchronisation : <strong id="lastSyncAge">En attente</strong> <button type="button" class="alt" id="syncNow" style="padding:5px 10px;min-height:36px;margin-left:5px">↻ Actualiser</button></div>
@@ -197,16 +197,16 @@ function renderPlan(){
    const trip=planTravelMinutes(prev.km,stop.km);
    const elapsed=minutesOf(eta.time)-minutesOf(adjustedForecast(prev.km,selectedRunner).time);
    const available=elapsed-trip.estimated-trip.setup-trip.buffer;
-   if(available>=0){okCount++;message='✓ Délai estimé suffisant, réserve ≈ '+Math.floor(available)+' min';}
+   if(available>=0){okCount++;message='✓ Marge théorique, réserve ≈ '+Math.floor(available)+' min';}
    else{uncertain++;message='⚠️ Rendez-vous risqué : manque ≈ '+Math.ceil(-available)+' min';}
    message+=' · trajet simulé ≈ '+trip.estimated+' min, arrêt '+trip.setup+' min, marge '+trip.buffer+' min';
   }
-  line.textContent=RUNNERS.find(r=>r.id===selectedRunner).name+' prévu '+eta.time+' · '+message;
+  line.textContent=RUNNERS.map(r=>r.name+' '+adjustedForecast(stop.km,r.id).time).join(' · ')+' · '+message;
   line.className+=' '+(!prev||message.startsWith('✓')?'ok':'warn');
   const go=document.createElement('button');go.type='button';go.className='main';go.textContent='↗ GPS';go.disabled=!valid(saved[stop.km]);go.onclick=()=>navigate(stop.km);
   info.append(title,line);p.append(info,go);el.append(p);prev=stop;
  }
- $('planStatus').textContent=stops.length+' rendez-vous proposés · '+okCount+' liaison(s) avec marge simulée · '+uncertain+' liaison(s) risquée(s). Les points peuvent être ajustés ci-dessus.';
+ $('planStatus').textContent=stops.length+' observations sélectionnées · '+okCount+' liaison(s) avec marge théorique · '+uncertain+' liaison(s) à risque. Optimisation basée sur '+RUNNERS.find(r=>r.id===selectedRunner).name+' ; les trois horaires restent visibles à chaque point.';
 }
 
 let gearState=readLocal(GEAR_KEY);
