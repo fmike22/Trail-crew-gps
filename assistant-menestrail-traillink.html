@@ -27,8 +27,8 @@ select,input[type="number"]{font:inherit;border:1px solid #6b8b92;background:#0b
 <details class="chronos"><summary>⏱ Repères de course / chronométrage · 10 lieux</summary><p class="hint">Kilométrages de la capture fournie. Le premier point chrono indiqué est le km 10,5, et non le km 12. Les autres lieux ne sont pas tous confirmés comme points de chronométrage.</p><div class="chrono-items"><div class="chrono-item"><strong>Km 0 · Départ — Moncontour</strong><span>Départ</span></div><div class="chrono-item"><strong>Km 10,5 · Mt Bel Air</strong><span>Premier passage chrono (selon la capture)</span></div><div class="chrono-item"><strong>Km 20,8 · Noé Méhard</strong><span>Point de passage</span></div><div class="chrono-item"><strong>Km 23,1 · Gymnase</strong><span>Ravitaillement 1 · barrière horaire</span></div><div class="chrono-item"><strong>Km 30,7 · Fétabry</strong><span>Ravitaillement 2 · zone d’assistance</span></div><div class="chrono-item"><strong>Km 41,5 · Brousse 1</strong><span>Ravitaillement 3</span></div><div class="chrono-item"><strong>Km 46,1 · Brousse 2</strong><span>Second passage · barrière horaire</span></div><div class="chrono-item"><strong>Km 54,5 · Moncontour</strong><span>Point de passage</span></div><div class="chrono-item"><strong>Km 56,3 · Pti Tertre</strong><span>Dernière montée</span></div><div class="chrono-item"><strong>Km 56,9 · Arrivée — Moncontour</strong><span>Arrivée</span></div></div></details>
 <section class="next-panel" aria-label="Prochain point d'assistance"><div class="runner-tabs" role="group" aria-label="Coureur suivi"><button type="button" class="main" data-runner="gurvan">Gurvan</button><button type="button" class="alt" data-runner="tom">Tom</button><button type="button" class="alt" data-runner="romain">Romain</button></div>
 <div class="next-top"><div><small>PROCHAIN POINT À REJOINDRE</small><h2 id="nextTitle">Km 2</h2><span id="nextHours" class="hint">Prévision des trois coureurs</span></div><div><strong id="nextCount">0/28 effectués</strong></div></div>
-<div id="nextDetail" class="next-detail" aria-live="polite">Prochain accès du coureur sélectionné.</div><div class="next-actions"><button type="button" class="main" id="nextNavigate">↗ Rejoindre le prochain accès</button></div>
-<small>Choisis le coureur à assister. Son prochain point reste à rejoindre tant que son propre passage n'est pas enregistré. Les heures ajustées ne sont pas un GPS en direct.</small>
+<div id="nextDetail" class="next-detail" aria-live="polite">Prochain accès du coureur sélectionné.</div><div class="next-actions"><button type="button" class="main" id="nextNavigate">↗ Rejoindre le prochain accès</button><button type="button" class="alt" id="nextSkip">⤵ Ignorer cet accès sur mon téléphone</button><button type="button" class="alt" id="resetSkipped" style="display:none">↶ Réafficher les accès ignorés</button></div>
+<small>Choisis le coureur à assister. Son prochain point reste à rejoindre tant que son passage n'est pas enregistré. Ignorer un accès le masque seulement sur ce téléphone (sans enregistrer de passage). Les horaires ajustés ne sont pas un GPS en direct.</small>
 </section>
 <p class="hint">⏱ « Vu passer » enregistre l’heure observée et valide automatiquement le point dès le premier coureur. Si tous les passages sont annulés, le point redevient à faire. Gurvan : horaires Garmin PacePro par kilomètre (7 h 56 min 49 s) ; Romain et Tom : estimation UTMB interpolée. Départ supposé 06 h 20. Horaires indicatifs, hors arrêts et retards. Le suivi observé est partagé entre tous les téléphones ; Internet nécessaire.</p>
 <p id="syncStatus" class="hint" role="status" aria-live="polite">🟠 Connexion au suivi partagé en cours…</p>
@@ -91,6 +91,9 @@ const MENESTRAIL_API='https://vrfxehwymwfsjaefcwsc.supabase.co';
 const MENESTRAIL_PUBLISHABLE='sb_publishable_dQ3LNcW6KWpd1EPHAzhAwA_qh9ioM5X';
 const RACE_DAY='2026-12-05';
 const RUNNER_VIEW_KEY='menestrail2026_selected_runner_v1';
+const SKIPPED_KEY='menestrail2026_skipped_access_local_v1';
+let skippedAccess=readLocal(SKIPPED_KEY);
+function saveSkipped(){try{localStorage.setItem(SKIPPED_KEY,JSON.stringify(skippedAccess))}catch{toast('Préférence locale non sauvegardée')}}
 let selectedRunner=(()=>{try{const id=localStorage.getItem(RUNNER_VIEW_KEY);return RUNNERS.some(r=>r.id===id)?id:'gurvan'}catch{return 'gurvan'}})();
 let runnerPasses={},syncReady=false,syncBusy=false,myPosition=null,positionMarker=null,positionAccuracy=null;
 async function refreshPassages(){
@@ -119,12 +122,14 @@ async function refreshPassages(){
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){toast('Sauvegarde locale indisponible sur cet appareil')}}
 function pointConfirmed(km){const passes=runnerPasses[km];return !!(passes&&RUNNERS.some(person=>typeof passes[person.id]==='string'&&Number.isFinite(Date.parse(passes[person.id]))))}
 function runnerConfirmed(km,id){return !!(runnerPasses[km]&&typeof runnerPasses[km][id]==='string'&&Number.isFinite(Date.parse(runnerPasses[km][id])))}
-function nextPoint(id=selectedRunner){return POINTS.find(p=>!runnerConfirmed(p.km,id))||null}
+function nextPoint(id=selectedRunner){return POINTS.find(p=>!runnerConfirmed(p.km,id)&&!(skippedAccess[id]||[]).includes(p.km))||null}
 function passMinuteDelta(id,upToKm){
  const past=POINTS.filter(p=>p.km<upToKm&&runnerConfirmed(p.km,id)).sort((a,b)=>b.km-a.km)[0];
  if(!past)return null;
  const stamp=new Date(runnerPasses[past.km][id]);
- const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(stamp);
+ const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(stamp);
+ const get=type=>parts.find(p=>p.type===type)?.value;
+ const day=get('year')+'-'+get('month')+'-'+get('day');
  if(day!==RACE_DAY)return null;
  const [h,m]=predictedTime(past.km,id).split(':').map(Number);
  const observed=stamp.toLocaleString('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',hour12:false});
@@ -184,6 +189,19 @@ function updateNext(){
  }
  $('nextNavigate').disabled=!p||!valid(saved[p.km]);
  $('nextNavigate').onclick=p?()=>navigate(p.km):null;
+ $('nextSkip').disabled=!p;
+ $('nextSkip').onclick=p?()=>{
+  if(!confirm('Ignorer le km '+p.km+' pour '+person.name+' sur ce téléphone seulement ? Aucun passage ne sera enregistré.'))return;
+  skippedAccess[id]=[...new Set([...(skippedAccess[id]||[]),p.km])];
+  saveSkipped();render();
+ }:null;
+ const skippedCount=(skippedAccess[id]||[]).length;
+ $('resetSkipped').style.display=skippedCount?'block':'none';
+ $('resetSkipped').textContent='↶ Réafficher '+skippedCount+' accès ignoré(s) de '+person.name;
+ $('resetSkipped').onclick=()=>{
+  if(!confirm('Réafficher tous les accès ignorés pour '+person.name+' sur ce téléphone ?'))return;
+  skippedAccess[id]=[];saveSkipped();render();
+ };
 }
 function toast(msg){$('toast').textContent=msg;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2800)}
 function render(){
