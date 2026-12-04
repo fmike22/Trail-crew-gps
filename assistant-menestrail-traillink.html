@@ -32,6 +32,16 @@ select,input[type="number"]{font:inherit;border:1px solid #6b8b92;background:#0b
 </section>
 <p class="hint">⏱ « Vu passer » enregistre l’heure observée et valide automatiquement le point dès le premier coureur. Si tous les passages sont annulés, le point redevient à faire. Gurvan : horaires Garmin PacePro par kilomètre (7 h 56 min 49 s) ; Romain et Tom : estimation UTMB interpolée. Départ supposé 06 h 20. Horaires indicatifs, hors arrêts et retards. Le suivi observé est partagé entre tous les téléphones ; Internet nécessaire.</p>
 <p id="syncStatus" class="hint" role="status" aria-live="polite">🟠 Connexion au suivi partagé en cours…</p>
+<details id="gpsPanel" class="chronos">
+<summary>📡 Estimations GPS TrailLink · connexion facultative</summary>
+<p class="hint">Les positions GPS ne sont pas encore reliées à cette page. TrailLink doit fournir un flux de positions autorisé, au format JSON. Ce module n’envoie pas les coordonnées sur un autre serveur : le calcul se fait sur ton téléphone.</p>
+<label for="gpsFeedUrl">Adresse HTTPS du flux JSON de TrailLink (privée, non publiée sur GitHub)</label>
+<input id="gpsFeedUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://…/positions" style="width:100%;margin:7px 0;padding:12px;box-sizing:border-box">
+<div class="tools"><button id="gpsSaveFeed" type="button" class="main">📡 Connecter les positions</button><button id="gpsDisconnect" type="button" class="alt">Déconnecter</button></div>
+<p id="gpsFeedStatus" class="hint" role="status">Aucune source GPS connectée. Les horaires PacePro/UTMB restent actifs.</p>
+<div id="gpsRunners" class="hint"></div>
+<p class="hint">GPS : prévision seulement, jamais « Vu passer » automatique. Un signal de plus de 3 minutes est considéré comme ancien. Si le réseau est coupé, les horaires de référence restent affichés.</p>
+</details>
 <h2 id="listTitle" style="font-size:17px;margin:17px 0 7px">📍 Mes 28 points GPS</h2>
 <div id="list"></div>
 <section id="gpxSection" class="card gpx-section" aria-label="Carte du parcours GPX">
@@ -90,6 +100,9 @@ saved={...PUBLIC_ACCESS};
 const MENESTRAIL_API='https://vrfxehwymwfsjaefcwsc.supabase.co';
 const MENESTRAIL_PUBLISHABLE='sb_publishable_dQ3LNcW6KWpd1EPHAzhAwA_qh9ioM5X';
 const RACE_DAY='2026-12-05';
+const GPS_FEED_KEY='menestrail2026_traillink_feed_local_v1';
+let gpsFeedUrl='',gpsPositions={},gpsReadBusy=false,gpsFeedConnected=false;
+try{gpsFeedUrl=localStorage.getItem(GPS_FEED_KEY)||''}catch{}
 const RUNNER_VIEW_KEY='menestrail2026_selected_runner_v1';
 const SKIPPED_KEY='menestrail2026_skipped_access_local_v1';
 let skippedAccess=readLocal(SKIPPED_KEY);
@@ -143,7 +156,28 @@ function shiftedTime(hhmm,delta){
 }
 function adjustedForecast(km,id){
  const base=predictedTime(km,id),last=passMinuteDelta(id,km);
- return {base,time:last?shiftedTime(base,last.delta):base,adjust:last};
+ const gps=gpsPositions[id];
+ if(gps&&Number.isFinite(gps.km)&&gps.km<km&&Date.now()-gps.timestamp<180000){
+  const currentBaseline=baselineAtKm(gps.km,id);
+  const targetBaseline=baselineAtKm(km,id);
+  const remaining=Math.max(0,targetBaseline-currentBaseline);
+  const eta=new Date(gps.timestamp+remaining*60000);
+  const etaHours=eta.toLocaleTimeString('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit'});
+  return {base,time:etaHours,adjust:last,source:'gps',observedKm:gps.km,age:Math.round((Date.now()-gps.timestamp)/1000)};
+ }
+ return {base,time:last?shiftedTime(base,last.delta):base,adjust:last,source:last?'passage':'base'};
+}
+function baselineAtKm(km,id){
+ // Comparaison de temps écoulé depuis le départ, sans confusion avec l'heure civile.
+ if(id!=='gurvan')return UTMB_MINUTES[id]*Math.max(0,km)/59.69;
+ const table=[[0,0],...Object.entries(GURVAN_PACEPRO_SPLITS).map(([k,v])=>{
+  const [h,m,sec]=v.split(':').map(Number);return [Number(k),h*60+m+sec/60];
+ }),[59.69,476+49/60]];
+ for(let i=1;i<table.length;i++)if(km<=table[i][0]){
+  const a=table[i-1],b=table[i],f=Math.max(0,Math.min(1,(km-a[0])/(b[0]-a[0])));
+  return a[1]+f*(b[1]-a[1]);
+ }
+ return table[table.length-1][1];
 }
 function displayTime(iso){if(!iso)return '—';const date=new Date(iso);return Number.isNaN(date.getTime())?'—':date.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}
 function diffMinutes(iso,hhmm){if(!iso||!hhmm)return '';const d=new Date(iso);if(Number.isNaN(d.getTime()))return '';const [h,m]=hhmm.split(':').map(Number);const expected=new Date(d);expected.setHours(h,m,0,0);const minutes=Math.round((expected.getTime()-d.getTime())/60000);return minutes===0?'à l’heure prévue':minutes>0?minutes+' min avant prévision':Math.abs(minutes)+' min après prévision'}
@@ -179,10 +213,10 @@ function updateNext(){
  $('nextTitle').textContent=p?'Km '+p.km:person.name+' : 28/28';
  if(p){
   const eta=adjustedForecast(p.km,id);
-  $('nextHours').textContent=person.name+' · '+eta.time+(eta.adjust?' (ajusté)':' (prévision)');
+  $('nextHours').textContent=person.name+' · '+eta.time+(eta.source==='gps'?' (GPS estimé)':eta.adjust?' (ajusté)':' (prévision)');
   const delta=eta.adjust;
   const road=saved[p.km],distance=myPosition&&valid(road)?distanceKm(myPosition,road).toFixed(1)+' km à vol d’oiseau · ':'';
-  $('nextDetail').textContent=distance+(delta?'Écart observé au km '+delta.km+' : '+(delta.delta>=0?'+':'')+delta.delta+' min. ':'Aucun passage récent pour ajuster. ')+'Heure de référence '+eta.base+'. Navigation vers l’accès routier (non vers la trace).';
+  $('nextDetail').textContent=distance+(eta.source==='gps'?'GPS km '+eta.observedKm.toFixed(1)+' · signal '+eta.age+' s. ':delta?'Écart observé au km '+delta.km+' : '+(delta.delta>=0?'+':'')+delta.delta+' min. ':'Aucun passage récent pour ajuster. ')+'Heure de référence '+eta.base+'. Navigation vers l’accès routier (non vers la trace).';
  }else{
   $('nextHours').textContent='Tous les passages de '+person.name+' ont été enregistrés';
   $('nextDetail').textContent='Sélectionne un autre coureur pour préparer son prochain accès.';
@@ -202,6 +236,82 @@ function updateNext(){
   if(!confirm('Réafficher tous les accès ignorés pour '+person.name+' sur ce téléphone ?'))return;
   skippedAccess[id]=[];saveSkipped();render();
  };
+}
+
+// Module GPS optionnel. Aucun flux TrailLink n'est inventé : activation seulement
+// quand l'outil d'origine expose explicitement une lecture HTTPS JSON autorisée.
+// Format : {"positions":[{"runner_id":"gurvan","lat":48.3,"lon":-2.6,"timestamp":"2026-12-05T07:00:00Z"}]}
+const gpsRoute=ROUTE_LATLON.map(([lat,lon])=>({lat,lon}));
+const gpsRouteDist=[0];
+for(let i=1;i<gpsRoute.length;i++)gpsRouteDist.push(gpsRouteDist[i-1]+distanceKm(gpsRoute[i-1],gpsRoute[i]));
+function projectPositionOnCourse(lat,lon,previousKm){
+ if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return null;
+ const xFactor=111.32*Math.cos(lat*Math.PI/180),yFactor=111.32;
+ let best=null;
+ for(let i=1;i<gpsRoute.length;i++){
+  const a=gpsRoute[i-1],b=gpsRoute[i],ax=(a.lon-lon)*xFactor,ay=(a.lat-lat)*yFactor;
+  const dx=(b.lon-a.lon)*xFactor,dy=(b.lat-a.lat)*yFactor;
+  const t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(dx*dx+dy*dy||1)));
+  const d=Math.hypot(ax+t*dx,ay+t*dy);
+  const km=(gpsRouteDist[i-1]+t*(gpsRouteDist[i]-gpsRouteDist[i-1]))*59.69/gpsRouteDist[gpsRouteDist.length-1];
+  // Au croisement de la trace, conserver si possible la progression précédente.
+  const penalty=Number.isFinite(previousKm)?Math.max(0,Math.abs(km-previousKm)-1)*0.12:0;
+  if(!best||d+penalty<best.score)best={km,distance:d,score:d+penalty};
+ }
+ return best&&best.distance<=0.3?best:null;
+}
+async function refreshGpsFeed(){
+ if(!gpsFeedUrl||gpsReadBusy||document.hidden)return;
+ gpsReadBusy=true;
+ try{
+  const response=await fetch(gpsFeedUrl,{cache:'no-store',credentials:'omit'});
+  if(!response.ok)throw Error('HTTP '+response.status);
+  const data=await response.json();
+  if(!data||!Array.isArray(data.positions))throw Error('Format JSON attendu : positions[]');
+  for(const entry of data.positions.slice(0,50)){
+   const id=String(entry.runner_id||'').toLowerCase();
+   if(!RUNNERS.some(r=>r.id===id))continue;
+   const timestamp=Date.parse(entry.timestamp),lat=Number(entry.lat),lon=Number(entry.lon);
+   if(!Number.isFinite(timestamp)||timestamp>Date.now()+60000||Date.now()-timestamp>86400000)continue;
+   const old=gpsPositions[id];
+   if(old&&old.timestamp>=timestamp)continue;
+   const projected=projectPositionOnCourse(lat,lon,old?.km);
+   if(!projected)continue;
+   if(old&&projected.km<old.km-1.0)continue;
+   gpsPositions[id]={km:projected.km,timestamp,distance:projected.distance};
+  }
+  gpsFeedConnected=true;
+  const connected=RUNNERS.filter(r=>gpsPositions[r.id]&&Date.now()-gpsPositions[r.id].timestamp<180000);
+  $('gpsFeedStatus').textContent=connected.length?'🟢 GPS récent : '+connected.map(r=>r.name).join(', ')+'. Prévisions recalculées.':'🟠 Flux reçu, mais aucune position récente et exploitable sur le GPX. Horaires de référence.';
+  $('gpsRunners').textContent=RUNNERS.map(r=>{const p=gpsPositions[r.id];return r.name+' : '+(p?'km '+p.km.toFixed(1)+' · signal '+Math.round((Date.now()-p.timestamp)/60000)+' min':'pas de position')}).join(' | ');
+  render();
+ }catch(e){
+  gpsFeedConnected=false;
+  $('gpsFeedStatus').textContent='🔴 Flux GPS inaccessible : '+e.message+'. Prévisions PacePro/UTMB conservées.';
+ }finally{gpsReadBusy=false;}
+}
+function initGpsFeed(){
+ $('gpsFeedUrl').value=gpsFeedUrl;
+ $('gpsSaveFeed').onclick=()=>{
+  const value=$('gpsFeedUrl').value.trim();
+  try{
+   const url=new URL(value);
+   if(url.protocol!=='https:'||url.username||url.password)throw Error('Adresse HTTPS sans identifiant intégré exigée');
+   gpsFeedUrl=url.href;
+   try{localStorage.setItem(GPS_FEED_KEY,gpsFeedUrl)}catch{}
+   $('gpsFeedStatus').textContent='🟠 Vérification du flux GPS…';
+   refreshGpsFeed();
+  }catch(e){toast('Adresse du flux GPS invalide : '+e.message)}
+ };
+ $('gpsDisconnect').onclick=()=>{
+  gpsFeedUrl='';gpsPositions={};gpsFeedConnected=false;
+  try{localStorage.removeItem(GPS_FEED_KEY)}catch{}
+  $('gpsFeedUrl').value='';
+  $('gpsFeedStatus').textContent='Aucune source GPS connectée. Horaires PacePro/UTMB actifs.';
+  $('gpsRunners').textContent='';
+  render();
+ };
+ if(gpsFeedUrl){$('gpsFeedStatus').textContent='🟠 Vérification du flux mémorisé sur ce téléphone…';refreshGpsFeed();}
 }
 function toast(msg){$('toast').textContent=msg;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2800)}
 function render(){
@@ -227,7 +337,7 @@ function render(){
   const name=document.createElement('strong');name.textContent=person.name;
   const time=document.createElement('span');time.textContent=passage?
      'Vu à '+displayTime(passage)+' · '+diffMinutes(passage,predictedTime(p.km,person.id)):
-     (person.id==='gurvan'?'Garmin PacePro ≈ ':'Prévu UTMB ≈ ')+adjustedForecast(p.km,person.id).time+(passMinuteDelta(person.id,p.km)?' · ajusté':'');
+     (adjustedForecast(p.km,person.id).source==='gps'?'GPS ≈ ':(person.id==='gurvan'?'Garmin PacePro ≈ ':'Prévu UTMB ≈ '))+adjustedForecast(p.km,person.id).time+(adjustedForecast(p.km,person.id).source==='passage'?' · ajusté':'');
   details.append(name,time);
   const mark=document.createElement('button');mark.type='button';mark.className=passage?'alt':'runner-mark';mark.textContent=passage?'↶ Annuler':'✓ Vu passer';mark.setAttribute('aria-label',(passage?'Annuler passage de ':'Enregistrer passage de ')+person.name+' au km '+p.km);mark.disabled=!syncReady||syncBusy;mark.title=!syncReady?'Connexion au suivi partagé indisponible':'';mark.onclick=()=>toggleRunnerPass(p.km,person.id);
   item.append(details,mark);schedule.append(item);
@@ -347,8 +457,10 @@ for(const btn of document.querySelectorAll('[data-runner]'))btn.onclick=()=>{
  try{localStorage.setItem(RUNNER_VIEW_KEY,selectedRunner)}catch{}
  render();
 };
+initGpsFeed();
 render();
 refreshPassages();
 setInterval(()=>{if(!document.hidden)refreshPassages()},7000);
+setInterval(refreshGpsFeed,20000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPassages()});
 </script></body></html>
