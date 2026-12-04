@@ -34,7 +34,7 @@ select,input[type="number"]{font:inherit;border:1px solid #6b8b92;background:#0b
 <p id="syncStatus" class="hint" role="status" aria-live="polite">🟠 Connexion au suivi partagé en cours…</p>
 <details id="gpsPanel" class="chronos">
 <summary>📡 Estimations GPS TrailLink · connexion facultative</summary>
-<p class="hint">Les positions GPS ne sont pas encore reliées à cette page. TrailLink doit fournir un flux de positions autorisé, au format JSON. Ce module n’envoie pas les coordonnées sur un autre serveur : le calcul se fait sur ton téléphone.</p>
+<p class="hint">Les positions GPS ne sont pas encore reliées à cette page. TrailLink doit fournir un flux de positions autorisé, au format JSON. Le calcul se fait sur ton téléphone, mais le flux demandé doit être autorisé et protégé côté TrailLink. Les kilomètres GPS sont indicatifs car la carte contient une trace simplifiée.</p>
 <label for="gpsFeedUrl">Adresse HTTPS du flux JSON de TrailLink (privée, non publiée sur GitHub)</label>
 <input id="gpsFeedUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://…/positions" style="width:100%;margin:7px 0;padding:12px;box-sizing:border-box">
 <div class="tools"><button id="gpsSaveFeed" type="button" class="main">📡 Connecter les positions</button><button id="gpsDisconnect" type="button" class="alt">Déconnecter</button></div>
@@ -135,7 +135,10 @@ async function refreshPassages(){
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){toast('Sauvegarde locale indisponible sur cet appareil')}}
 function pointConfirmed(km){const passes=runnerPasses[km];return !!(passes&&RUNNERS.some(person=>typeof passes[person.id]==='string'&&Number.isFinite(Date.parse(passes[person.id]))))}
 function runnerConfirmed(km,id){return !!(runnerPasses[km]&&typeof runnerPasses[km][id]==='string'&&Number.isFinite(Date.parse(runnerPasses[km][id])))}
-function nextPoint(id=selectedRunner){return POINTS.find(p=>!runnerConfirmed(p.km,id)&&!(skippedAccess[id]||[]).includes(p.km))||null}
+function nextPoint(id=selectedRunner){
+ const gps=gpsPositions[id],recent=gps&&Date.now()-gps.timestamp<180000;
+ return POINTS.find(p=>!runnerConfirmed(p.km,id)&&!(skippedAccess[id]||[]).includes(p.km)&&(!recent||p.km>=gps.km+0.25))||null;
+}
 function passMinuteDelta(id,upToKm){
  const past=POINTS.filter(p=>p.km<upToKm&&runnerConfirmed(p.km,id)).sort((a,b)=>b.km-a.km)[0];
  if(!past)return null;
@@ -216,7 +219,7 @@ function updateNext(){
   $('nextHours').textContent=person.name+' · '+eta.time+(eta.source==='gps'?' (GPS estimé)':eta.adjust?' (ajusté)':' (prévision)');
   const delta=eta.adjust;
   const road=saved[p.km],distance=myPosition&&valid(road)?distanceKm(myPosition,road).toFixed(1)+' km à vol d’oiseau · ':'';
-  $('nextDetail').textContent=distance+(eta.source==='gps'?'GPS km '+eta.observedKm.toFixed(1)+' · signal '+eta.age+' s. ':delta?'Écart observé au km '+delta.km+' : '+(delta.delta>=0?'+':'')+delta.delta+' min. ':'Aucun passage récent pour ajuster. ')+'Heure de référence '+eta.base+'. Navigation vers l’accès routier (non vers la trace).';
+  $('nextDetail').textContent=distance+(eta.source==='gps'?'GPS km '+eta.observedKm.toFixed(1)+' (approximatif) · signal '+eta.age+' s. ':delta?'Écart observé au km '+delta.km+' : '+(delta.delta>=0?'+':'')+delta.delta+' min. ':'Aucun passage récent pour ajuster. ')+'Heure de référence '+eta.base+'. Navigation vers l’accès routier (non vers la trace).';
  }else{
   $('nextHours').textContent='Tous les passages de '+person.name+' ont été enregistrés';
   $('nextDetail').textContent='Sélectionne un autre coureur pour préparer son prochain accès.';
