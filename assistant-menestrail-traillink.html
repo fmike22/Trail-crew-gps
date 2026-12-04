@@ -58,7 +58,7 @@ select,input[type="number"]{font:inherit;border:1px solid #6b8b92;background:#0b
 </div>
 <p class="hint" style="margin-top:10px">Points de suivi conseillés : km 12 (Bel Air), km 34 (Fétabry), km 44 (La Brousse). Ce sont des repères kilométriques approximatifs du GPX, pas les emplacements officiels exacts.</p>
 <div class="plan-options" id="planOptions"></div>
-<button type="button" class="alt" id="planCore" style="width:100%;margin-bottom:6px">↶ Revenir aux 3 secteurs prioritaires</button>
+<div class="tools" style="margin-bottom:9px"><button type="button" class="main" id="planAuto">✨ Proposer les arrêts faisables</button><button type="button" class="alt" id="planCore">↶ 3 secteurs prioritaires</button></div>
 <p id="planStatus" class="hint" role="status">Calcul de l'itinéraire indicatif…</p>
 <div id="planStops"></div>
 <p class="hint">⚠️ Le temps de déplacement est une simulation basée sur la distance à vol d'oiseau, avec un coefficient de détour. Ce n'est pas un itinéraire routier calculé. Vérifie chaque trajet dans Google Maps, les fermetures et les restrictions de circulation. Ne pas suivre les coureurs sur le tracé.</p>
@@ -145,6 +145,26 @@ function planTravelMinutes(from,to){
  const detour=bike?2.2:1.9,speed=bike?12:24;
  const minutes=Math.ceil(d*detour/speed*60);
  return {air:d,estimated:minutes,setup:bike?8:10,buffer:planBuffer};
+}
+function planLegSafe(a,b){
+ const departure=minutesOf(adjustedForecast(a,selectedRunner).time);
+ const arrival=minutesOf(adjustedForecast(b,selectedRunner).time);
+ const t=planTravelMinutes(a,b);
+ return arrival-departure>=t.estimated+t.setup+t.buffer;
+}
+function autoPlanStops(){
+ const chosen=[12,34,44];
+ for(const p of PLAN_OPTIONS.filter(x=>!x.official)){
+  const km=p.km;if(km<=12)continue;
+  const before=chosen.filter(k=>k<km).at(-1),after=chosen.find(k=>k>km);
+  // Ne retenir un rendez-vous facultatif que s'il ne compromet aucun
+  // des trois secteurs prioritaires. Il s'agit d'une simulation, pas du routage.
+  if(before!==undefined&&!planLegSafe(before,km))continue;
+  if(after!==undefined&&!planLegSafe(km,after))continue;
+  chosen.push(km);chosen.sort((a,b)=>a-b);
+ }
+ planStopsSelected=chosen;savePlan();renderPlan();
+ toast('Tournée indicative proposée ; vérifie les trajets dans Maps et les autorisations.');
 }
 function renderPlan(){
  const select=$('planMode');if(!select)return;
@@ -505,6 +525,7 @@ $('syncNow').onclick=()=>refreshPassages();
 $('planMode').onchange=()=>selectNavigationMode($('planMode').value);
 $('planMargin').onchange=()=>{planBuffer=Number($('planMargin').value);renderPlan()};
 $('planCore').onclick=()=>{planStopsSelected=[12,34,44];savePlan();renderPlan()};
+$('planAuto').onclick=autoPlanStops;
 for(const input of document.querySelectorAll('[data-gear]'))input.onchange=()=>{
  const p=nextPoint(),id=selectedRunner;if(!p)return;
  const key=gearId(id,p.km),current=new Set(gearState[key]||[]);
