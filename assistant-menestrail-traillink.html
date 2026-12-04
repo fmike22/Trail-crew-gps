@@ -30,7 +30,7 @@ select,input[type="number"]{font:inherit;border:1px solid #6b8b92;background:#0b
 <div class="next-actions" style="grid-template-columns:1fr"><button type="button" class="main" id="nextNavigate">↗ Rejoindre ce point</button></div>
 <small>Un point passe en « Passage confirmé » dès qu’un des trois coureurs est noté « Vu passer ». Tu peux annuler le passage de chacun séparément.</small>
 </section>
-<p class="hint">⏱ « Vu passer » enregistre l’heure observée et valide automatiquement le point dès le premier coureur. Si tous les passages sont annulés, le point redevient à faire. Prévisions UTMB interpolées à partir des durées annoncées (départ supposé 06 h 20), non officielles par point. Le suivi observé est partagé entre tous les téléphones ; Internet nécessaire.</p>
+<p class="hint">⏱ « Vu passer » enregistre l’heure observée et valide automatiquement le point dès le premier coureur. Si tous les passages sont annulés, le point redevient à faire. Gurvan : horaires Garmin PacePro par kilomètre (7 h 56 min 49 s) ; Romain et Tom : estimation UTMB interpolée. Départ supposé 06 h 20. Horaires indicatifs, hors arrêts et retards. Le suivi observé est partagé entre tous les téléphones ; Internet nécessaire.</p>
 <p id="syncStatus" class="hint" role="status" aria-live="polite">🟠 Connexion au suivi partagé en cours…</p>
 <h2 id="listTitle" style="font-size:17px;margin:17px 0 7px">📍 Mes 28 points GPS</h2>
 <div id="list"></div>
@@ -60,7 +60,17 @@ const ROUTE_LATLON=[[48.35365,-2.63614],[48.35416,-2.63573],[48.35323,-2.63538],
 // Départ supposé 06:20, arrivée km 56,9. Les horaires intermédiaires sont des
 // interpolations linéaires indicatives et non des prévisions UTMB point par point.
 const UTMB_MINUTES={romain:463,gurvan:487,tom:503};
+// Heures Garmin PacePro GURVAN : cumul affiché pour chaque km pair,
+// programme 59,69 km / 7h56m49s. Captures fournies le 04/12/2026.
+// Départ supposé 06:20 ; durée mesurée jusqu'au km, hors écarts/arrêts imprévus.
+const GURVAN_PACEPRO_SPLITS={"2":"0:16:40","4":"0:35:17","6":"0:51:54","8":"1:10:47","10":"1:27:38","12":"1:44:43","14":"2:02:35","16":"2:19:29","18":"2:35:03","20":"2:52:09","22":"3:07:39","24":"3:23:28","26":"3:39:35","28":"3:55:21","30":"4:11:30","32":"4:26:23","34":"4:42:42","36":"4:59:00","38":"5:14:40","40":"5:30:15","42":"5:45:20","44":"6:01:44","46":"6:16:51","48":"6:31:16","50":"6:46:33","52":"7:00:17","54":"7:15:57","56":"7:30:44"};
+function timeFromElapsed(elapsed){
+ const parts=elapsed.split(':').map(Number);
+ const minutes=6*3600+20*60+(parts[0]*3600+parts[1]*60+parts[2]);
+ return String(Math.floor(minutes/3600)%24).padStart(2,'0')+':'+String(Math.floor(minutes%3600/60)).padStart(2,'0');
+}
 function predictedTime(km,id){
+ if(id==='gurvan'&&GURVAN_PACEPRO_SPLITS[km])return timeFromElapsed(GURVAN_PACEPRO_SPLITS[km]);
  const elapsed=Math.round(UTMB_MINUTES[id]*km/56.9);
  const minutes=6*60+20+elapsed;
  return String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
@@ -132,7 +142,7 @@ function updateNext(){
  const p=nextPoint(),count=POINTS.filter(point=>pointConfirmed(point.km)).length;
  $('nextCount').textContent=count+'/28 passages confirmés';
  $('nextTitle').textContent=p?'Km '+p.km:'28 points confirmés';
- $('nextHours').textContent=p?'Prévisions UTMB · Romain '+predictedTime(p.km,'romain')+' · Gurvan '+predictedTime(p.km,'gurvan')+' · Tom '+predictedTime(p.km,'tom'):'Les 28 points ont au moins un passage observé';
+ $('nextHours').textContent=p?'Prévisions · Romain '+predictedTime(p.km,'romain')+' · Gurvan Garmin '+predictedTime(p.km,'gurvan')+' · Tom '+predictedTime(p.km,'tom'):'Les 28 points ont au moins un passage observé';
  $('nextNavigate').disabled=!p;
  if(p)$('nextNavigate').onclick=()=>navigate(p.km);
 }
@@ -160,7 +170,7 @@ function render(){
   const name=document.createElement('strong');name.textContent=person.name;
   const time=document.createElement('span');time.textContent=passage?
      'Vu à '+displayTime(passage)+' · '+diffMinutes(passage,predictedTime(p.km,person.id)):
-     'Prévu UTMB ≈ '+predictedTime(p.km,person.id);
+     (person.id==='gurvan'?'Garmin PacePro ≈ ':'Prévu UTMB ≈ ')+predictedTime(p.km,person.id);
   details.append(name,time);
   const mark=document.createElement('button');mark.type='button';mark.className=passage?'alt':'runner-mark';mark.textContent=passage?'↶ Annuler':'✓ Vu passer';mark.setAttribute('aria-label',(passage?'Annuler passage de ':'Enregistrer passage de ')+person.name+' au km '+p.km);mark.disabled=!syncReady||syncBusy;mark.title=!syncReady?'Connexion au suivi partagé indisponible':'';mark.onclick=()=>toggleRunnerPass(p.km,person.id);
   item.append(details,mark);schedule.append(item);
