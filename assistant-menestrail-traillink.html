@@ -50,15 +50,15 @@ select,input[type="number"]{font:inherit;border:1px solid #6b8b92;background:#0b
 </section>
 <p class="hint">⏱ « Vu passer » enregistre l’heure observée et valide automatiquement le point dès le premier coureur. Si tous les passages sont annulés, le point redevient à faire. Gurvan : horaires Garmin PacePro par kilomètre (7 h 56 min 49 s) ; Romain et Tom : estimation UTMB interpolée. Départ supposé 06 h 20. Horaires indicatifs, hors arrêts et retards. Le suivi observé est partagé entre tous les téléphones ; Internet nécessaire.</p>
 <section id="routePlanner" class="route-planner" aria-label="Optimiser les déplacements entre points">
-<h2>🚗🚴 Optimiser mes rendez-vous</h2>
-<p class="hint">Les 28 accès restent disponibles. Les secteurs Bel Air, Fétabry et La Brousse sont signalés par l'organisateur pour les accompagnateurs. Les autres points sont de simples repères d'observation : ne pas y ravitailler sans autorisation. Le km 26 est proche de la barrière horaire annoncée à 10 h : il ne sera jamais ajouté automatiquement.</p>
+<h2>👀 Optimiser mes points d'observation</h2>
+<p class="hint">Ton objectif : voir passer les coureurs, sans ravitaillement. Tous les 28 points sont candidats, sans priorité aux ravitaillements officiels. Les heures de course restent affichées sous chacun des trois coureurs. Respecte les accès autorisés, les riverains et les restrictions de circulation.</p>
 <div class="plan-settings">
 <div><label for="planMode">Transport</label><select id="planMode"><option value="driving">🚗 Voiture</option><option value="bicycling">🚴 VTT</option></select></div>
 <div><label for="planMargin">Marge avant passage</label><select id="planMargin"><option value="10">10 min</option><option value="15" selected>15 min</option><option value="20">20 min</option><option value="30">30 min</option></select></div>
 </div>
-<p class="hint" style="margin-top:10px">Points de suivi conseillés : km 12 (Bel Air), km 34 (Fétabry), km 44 (La Brousse). Ce sont des repères kilométriques approximatifs du GPX, pas les emplacements officiels exacts.</p>
+<p class="hint" style="margin-top:10px">Sélectionne librement les points que tu souhaites observer ou laisse l'outil proposer une succession de points. Les lieux ne sont pas automatiquement accessibles en voiture ou VTT, même si leurs coordonnées GPS sont enregistrées.</p>
 <div class="plan-options" id="planOptions"></div>
-<div class="tools" style="margin-bottom:9px"><button type="button" class="main" id="planAuto">✨ Proposer les arrêts faisables</button><button type="button" class="alt" id="planCore">↶ 3 secteurs prioritaires</button></div>
+<div class="tools" style="margin-bottom:9px"><button type="button" class="main" id="planAuto">✨ Optimiser les observations</button><button type="button" class="alt" id="planCore">↶ Réinitialiser la sélection</button></div>
 <p id="planStatus" class="hint" role="status">Calcul de l'itinéraire indicatif…</p>
 <div id="planStops"></div>
 <p class="hint">⚠️ Le temps de déplacement est une simulation basée sur la distance à vol d'oiseau, avec un coefficient de détour. Ce n'est pas un itinéraire routier calculé. Vérifie chaque trajet dans Google Maps, les fermetures et les restrictions de circulation. Ne pas suivre les coureurs sur le tracé.</p>
@@ -133,9 +133,9 @@ const RACE_DAY='2026-12-05';
 const RUNNER_VIEW_KEY='menestrail2026_selected_runner_v1';
 const SKIPPED_KEY='menestrail2026_skipped_access_local_v1';
 const GEAR_KEY='menestrail2026_assistance_gear_local_v1';
-const PLAN_OPTIONS=[{km:12,name:'Bel Air',official:true},{km:20,name:'Observation km 20',official:false},{km:26,name:'Gymnase : contrôle (à vérifier)',official:false},{km:34,name:'Fétabry',official:true},{km:40,name:'Observation km 40',official:false},{km:44,name:'La Brousse',official:true},{km:48,name:'Observation km 48',official:false},{km:54,name:'Observation km 54',official:false},{km:56,name:'Proche arrivée',official:false}];
+const PLAN_OPTIONS=POINTS.map(p=>({km:p.km,name:'Observation km '+p.km}));
 const PLAN_KEY='menestrail2026_selected_stops_v1';
-let planStopsSelected=(()=>{const v=readLocal(PLAN_KEY);return Array.isArray(v.kms)?v.kms:[12,34,44]})();
+let planStopsSelected=(()=>{const v=readLocal(PLAN_KEY);return Array.isArray(v.kms)?v.kms.filter(k=>POINTS.some(p=>p.km===k)):[12,20,34,44,54]})();
 let planBuffer=15;
 function savePlan(){try{localStorage.setItem(PLAN_KEY,JSON.stringify({kms:planStopsSelected}))}catch{}}
 function minutesOf(hhmm){const [h,m]=hhmm.split(':').map(Number);return h*60+m}
@@ -153,25 +153,29 @@ function planLegSafe(a,b){
  return arrival-departure>=t.estimated+t.setup+t.buffer;
 }
 function autoPlanStops(){
- const chosen=[12,34,44];
- for(const p of PLAN_OPTIONS.filter(x=>!x.official)){
-  const km=p.km;if(km<=12||km===26)continue; // Contrôle Gymnase proche de la barrière de 10 h : pas d'ajout automatique
-  const before=chosen.filter(k=>k<km).at(-1),after=chosen.find(k=>k>km);
-  // Ne retenir un rendez-vous facultatif que s'il ne compromet aucun
-  // des trois secteurs prioritaires. Il s'agit d'une simulation, pas du routage.
-  if(before!==undefined&&!planLegSafe(before,km))continue;
-  if(after!==undefined&&!planLegSafe(km,after))continue;
-  chosen.push(km);chosen.sort((a,b)=>a-b);
+ // Optimisation indicative du nombre de points sans étape obligatoire.
+ // Les trajets sont approximés et doivent être validés sur un vrai calculateur routier.
+ const available=PLAN_OPTIONS.map(p=>p.km).filter(k=>valid(saved[k]));
+ const score=new Map(),route=new Map();
+ for(const k of available){
+  let best=[1,[k]];
+  for(const prev of available){
+   if(prev>=k||!score.has(prev)||!planLegSafe(prev,k))continue;
+   const candidate=[score.get(prev)+1,[...route.get(prev),k]];
+   if(candidate[0]>best[0])best=candidate;
+  }
+  score.set(k,best[0]);route.set(k,best[1]);
  }
- planStopsSelected=chosen;savePlan();renderPlan();
- toast('Tournée indicative proposée ; vérifie les trajets dans Maps et les autorisations.');
+ const end=available.reduce((best,k)=>!best||score.get(k)>score.get(best)?k:best,null);
+ planStopsSelected=end===null?[]:route.get(end);
+ savePlan();renderPlan();
+ toast('Tournée indicative : nombre de points optimisé, trajets non vérifiés.');
 }
 function renderPlan(){
  const select=$('planMode');if(!select)return;
  select.value=mode;
  const options=$('planOptions');options.replaceChildren();
  for(const opt of PLAN_OPTIONS){
-  if(opt.official)continue;
   const label=document.createElement('label');
   const box=document.createElement('input');box.type='checkbox';box.checked=planStopsSelected.includes(opt.km);
   box.onchange=()=>{
@@ -180,13 +184,13 @@ function renderPlan(){
   };
   label.append(box,document.createTextNode('Km '+opt.km));options.append(label);
  }
- const stops=PLAN_OPTIONS.filter(x=>x.official||planStopsSelected.includes(x.km)).sort((a,b)=>a.km-b.km);
+ const stops=PLAN_OPTIONS.filter(x=>planStopsSelected.includes(x.km)).sort((a,b)=>a.km-b.km);
  const el=$('planStops');el.replaceChildren();let prev=null,uncertain=0,okCount=0;
  for(const stop of stops){
   const eta=adjustedForecast(stop.km,selectedRunner);
   const p=document.createElement('div');p.className='plan-stop';
   const info=document.createElement('div'),title=document.createElement('strong');
-  title.textContent='Km '+stop.km+' · '+stop.name+(stop.official?' ★':'');
+  title.textContent='Km '+stop.km+' · '+stop.name;
   const line=document.createElement('div');line.className='info-small';
   let message='Premier rendez-vous (trajet depuis ton départ non calculé)';
   if(prev){
@@ -202,7 +206,7 @@ function renderPlan(){
   const go=document.createElement('button');go.type='button';go.className='main';go.textContent='↗ GPS';go.disabled=!valid(saved[stop.km]);go.onclick=()=>navigate(stop.km);
   info.append(title,line);p.append(info,go);el.append(p);prev=stop;
  }
- $('planStatus').textContent=stops.length+' rendez-vous proposés · '+okCount+' liaison(s) avec marge simulée · '+uncertain+' liaison(s) risquée(s). Tu peux supprimer les observations facultatives ci-dessus.';
+ $('planStatus').textContent=stops.length+' rendez-vous proposés · '+okCount+' liaison(s) avec marge simulée · '+uncertain+' liaison(s) risquée(s). Les points peuvent être ajustés ci-dessus.';
 }
 
 let gearState=readLocal(GEAR_KEY);
@@ -524,7 +528,7 @@ $('goNextCard').onclick=()=>{
 $('syncNow').onclick=()=>refreshPassages();
 $('planMode').onchange=()=>selectNavigationMode($('planMode').value);
 $('planMargin').onchange=()=>{planBuffer=Number($('planMargin').value);renderPlan()};
-$('planCore').onclick=()=>{planStopsSelected=[12,34,44];savePlan();renderPlan()};
+$('planCore').onclick=()=>{planStopsSelected=[];savePlan();renderPlan()};
 $('planAuto').onclick=autoPlanStops;
 for(const input of document.querySelectorAll('[data-gear]'))input.onchange=()=>{
  const p=nextPoint(),id=selectedRunner;if(!p)return;
