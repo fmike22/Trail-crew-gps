@@ -51,7 +51,7 @@ select,input[type="number"]{font:inherit;border:1px solid #6b8b92;background:#0b
 <p class="hint">⏱ « Vu passer » enregistre l’heure observée et valide automatiquement le point dès le premier coureur. Si tous les passages sont annulés, le point redevient à faire. Gurvan : horaires Garmin PacePro par kilomètre (7 h 56 min 49 s) ; Romain et Tom : estimation UTMB interpolée. Départ supposé 06 h 20. Horaires indicatifs, hors arrêts et retards. Le suivi observé est partagé entre tous les téléphones ; Internet nécessaire.</p>
 <section id="routePlanner" class="route-planner" aria-label="Optimiser les déplacements entre points">
 <h2>🚗🚴 Optimiser mes rendez-vous</h2>
-<p class="hint">Les 28 accès restent disponibles. Les secteurs Bel Air, Fétabry et La Brousse sont signalés par l'organisateur pour les accompagnateurs. Les autres points sont de simples repères d'observation : ne pas y ravitailler sans autorisation.</p>
+<p class="hint">Les 28 accès restent disponibles. Les secteurs Bel Air, Fétabry et La Brousse sont signalés par l'organisateur pour les accompagnateurs. Les autres points sont de simples repères d'observation : ne pas y ravitailler sans autorisation. Le km 26 est proche de la barrière horaire annoncée à 10 h : il ne sera jamais ajouté automatiquement.</p>
 <div class="plan-settings">
 <div><label for="planMode">Transport</label><select id="planMode"><option value="driving">🚗 Voiture</option><option value="bicycling">🚴 VTT</option></select></div>
 <div><label for="planMargin">Marge avant passage</label><select id="planMargin"><option value="10">10 min</option><option value="15" selected>15 min</option><option value="20">20 min</option><option value="30">30 min</option></select></div>
@@ -133,7 +133,7 @@ const RACE_DAY='2026-12-05';
 const RUNNER_VIEW_KEY='menestrail2026_selected_runner_v1';
 const SKIPPED_KEY='menestrail2026_skipped_access_local_v1';
 const GEAR_KEY='menestrail2026_assistance_gear_local_v1';
-const PLAN_OPTIONS=[{km:12,name:'Bel Air',official:true},{km:20,name:'Observation km 20',official:false},{km:26,name:'Observation km 26',official:false},{km:34,name:'Fétabry',official:true},{km:40,name:'Observation km 40',official:false},{km:44,name:'La Brousse',official:true},{km:48,name:'Observation km 48',official:false},{km:54,name:'Observation km 54',official:false},{km:56,name:'Proche arrivée',official:false}];
+const PLAN_OPTIONS=[{km:12,name:'Bel Air',official:true},{km:20,name:'Observation km 20',official:false},{km:26,name:'Gymnase : contrôle (à vérifier)',official:false},{km:34,name:'Fétabry',official:true},{km:40,name:'Observation km 40',official:false},{km:44,name:'La Brousse',official:true},{km:48,name:'Observation km 48',official:false},{km:54,name:'Observation km 54',official:false},{km:56,name:'Proche arrivée',official:false}];
 const PLAN_KEY='menestrail2026_selected_stops_v1';
 let planStopsSelected=(()=>{const v=readLocal(PLAN_KEY);return Array.isArray(v.kms)?v.kms:[12,34,44]})();
 let planBuffer=15;
@@ -155,7 +155,7 @@ function planLegSafe(a,b){
 function autoPlanStops(){
  const chosen=[12,34,44];
  for(const p of PLAN_OPTIONS.filter(x=>!x.official)){
-  const km=p.km;if(km<=12)continue;
+  const km=p.km;if(km<=12||km===26)continue; // Contrôle Gymnase proche de la barrière de 10 h : pas d'ajout automatique
   const before=chosen.filter(k=>k<km).at(-1),after=chosen.find(k=>k>km);
   // Ne retenir un rendez-vous facultatif que s'il ne compromet aucun
   // des trois secteurs prioritaires. Il s'agit d'une simulation, pas du routage.
